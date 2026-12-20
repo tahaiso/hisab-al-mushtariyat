@@ -92,6 +92,19 @@ input[dir=ltr]{text-align:left}
     </div>
 
     <div class="card">
+      <div class="sectionTitle" style="margin-top:0">اليوم</div>
+      <div class="tot"><span class="k">صرفت اليوم (درهم)</span><span class="big" id="spendToday">0.00</span></div>
+      <div class="tot"><span class="k">عمليات اليوم</span><span class="big" id="lotsToday">0</span></div>
+      <button class="btn wide" id="addToday" type="button" style="margin-top:10px">أضف مشتريات اليوم</button>
+    </div>
+
+    <div class="sectionTitle">الأيام</div>
+    <div id="days"></div>
+    <p class="hint" id="emptyHint">لا عمليات بعد. اضغط «عملية شراء جديدة».</p>
+    <button class="btn alt wide" id="moreBtn" type="button" style="margin-top:12px">المزيد: الباقي والربح والتقارير</button>
+    <div id="moreBox" class="hidden">
+
+    <div class="card">
       <div class="sectionTitle" style="margin-top:0">اليوم <span class="muted" id="todayLabel" dir="ltr"></span></div>
       <div class="tot"><span class="k">ثمن الشراء (درهم)</span><span class="big" id="tCost">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="tRevenue">0.00</span></div>
@@ -115,9 +128,7 @@ input[dir=ltr]{text-align:left}
     <button class="btn alt wide" id="openTakings" type="button" style="margin-top:8px">الوارد اليومي (اكتب مال اليوم)</button>
     <button class="btn alt wide" id="openAnalysis" type="button" style="margin-top:8px">تحليل الأصناف (الداخل والمباع والباقي)</button>
 
-    <div class="sectionTitle">الأيام</div>
-    <div id="days"></div>
-    <p class="hint" id="emptyHint">لا عمليات بعد. اضغط «عملية شراء جديدة».</p>
+
 
     <div class="card">
       <div class="sectionTitle" style="margin-top:0">كل السلع</div>
@@ -148,6 +159,7 @@ input[dir=ltr]{text-align:left}
     <p class="hint">البيانات محفوظة داخل هذا المتصفح على هذا الجهاز فقط. إذا مسحت بيانات الموقع من إعدادات المتصفح، أو فتحت الصفحة في متصفح آخر أو من نافذة خاصة، تبدأ من جديد.</p>
   </div>
 
+    </div>
   <!-- ============ one day ============ -->
   <div id="dayView" class="hidden">
     <div class="card">
@@ -770,6 +782,8 @@ function show(which){
 function paintHome(){
   var today = todayISO();
   var t = dayStats(today);
+  setNum(document.getElementById('spendToday'), money(t.cost));
+  setText(document.getElementById('lotsToday'), String(t.lots.length));
   setText(document.getElementById('todayLabel'), today);
   setNum(document.getElementById('tCost'), money(t.cost));
   setNum(document.getElementById('tRevenue'), money(t.revenue));
@@ -1764,6 +1778,17 @@ document.getElementById('delLot').addEventListener('click', function(){
   save(); openDay(date);
 });
 document.getElementById('openStock').addEventListener('click', function(){ openStock(); });
+document.getElementById('addToday').addEventListener('click', function(){
+  var lot = newLot(todayISO());
+  draftLot = lot;
+  state.view = {kind:'lot', id: lot.id};
+  paintLot(lot.id); show('lot');
+});
+document.getElementById('moreBtn').addEventListener('click', function(){
+  var box = document.getElementById('moreBox');
+  box.classList.toggle('hidden');
+  this.textContent = box.classList.contains('hidden') ? 'المزيد: الباقي والربح والتقارير' : 'إخفاء';
+});
 document.getElementById('openTakings').addEventListener('click', function(){ openTakings(); });
 document.getElementById('openAnalysis').addEventListener('click', function(){ openAnalysis(); });
 document.getElementById('tkSave').addEventListener('click', function(){ saveTakings(); });
