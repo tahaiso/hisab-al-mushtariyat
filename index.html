@@ -70,6 +70,7 @@ input[dir=ltr]{text-align:left}
 <div class="wrap">
   <div class="top">
     <h1 id="title">حساب المشتريات</h1>
+    <button class="btn sm" id="detailBtn" type="button">التفصيل</button>
     <button class="btn sm alt hidden" id="backBtn" type="button">رجوع</button>
   </div>
 
@@ -111,11 +112,48 @@ input[dir=ltr]{text-align:left}
           <div><label for="shopAddr">المدينة</label><input id="shopAddr" placeholder="المدينة"></div>
         </div>
       </div>
-      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.6</bdi></p>
+      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.7</bdi></p>
       <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
       <p class="hint">يمسح كل العمليات من هذا الجهاز، ويعيد المحل فارغًا.</p>
       <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز.</div>
       <p class="hint">البيانات محفوظة داخل هذا المتصفح على هذا الجهاز فقط. إذا مسحت بيانات الموقع من إعدادات المتصفح، أو فتحت الصفحة في متصفح آخر أو من نافذة خاصة، تبدأ من جديد.</p>
+    </div>
+  </div>
+
+  <div id="detailView" class="hidden">
+    <div class="card">
+      <div class="sectionTitle" style="margin-top:0">تفصيل اليوم</div>
+      <div class="muted" id="dTodayDate" dir="ltr" style="margin-bottom:6px"></div>
+      <div id="dTodayRows"></div>
+      <div class="tot" style="margin-top:8px"><span class="k">ما صرفت اليوم (درهم)</span><span class="big" id="dTodayCost">0.00</span></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle" style="margin-top:0">تفصيل الأسبوع</div>
+      <p class="hint" style="margin-top:0" id="dWeekRange"></p>
+      <div id="dWeekRows"></div>
+      <div class="tot"><span class="k">مجموع ما صرفت (درهم)</span><span class="big" id="dWeekCost">0.00</span></div>
+      <div class="tot"><span class="k">مجموع المدخول (درهم)</span><span class="big" id="dWeekIn">0.00</span></div>
+      <div class="sectionTitle">حسب الصنف في الأسبوع</div>
+      <div id="dWeekItems"></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle" style="margin-top:0">الباقي من السلعة حسب الصنف</div>
+      <p class="hint" style="margin-top:0">اكتب ما بقي عندك من كل صنف. الفرق يظهر وحده.</p>
+      <div id="dRemRows"></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle" style="margin-top:0">المدخول</div>
+      <p class="hint" style="margin-top:0">المدخول (درهم) لكل يوم.</p>
+      <div id="dInRows"></div>
+    </div>
+
+    <div class="card">
+      <div class="sectionTitle" style="margin-top:0">بماذا بدأت اليوم</div>
+      <p class="hint" style="margin-top:0">بماذا بدأت اليوم (درهم) لكل يوم.</p>
+      <div id="dStartRows"></div>
     </div>
   </div>
 
@@ -212,7 +250,7 @@ input[dir=ltr]{text-align:left}
 <script>
 var ITEM_NAMES = ['طماطم','بصل','بطاطس','لوبيا خضراء','الشو (الملفوف)','حامض (الليمون)','برتقال','شفرول (القرنبيط)','جزر','سلاوي','لفت','ݣرعة حمراء','كورجيت','خيار','دنجال','بامبلموس','فلفل خضراء','فلفل حمراء حلوة','فلفلة حارة','فلفلة نويورة','ݣرعة مهيبيلة','بطاطس حلوة','بسباس','طماطم سوريز','رمان','كلمنتين','بنان مستورد','مانݣا','إجاص مستورد','تفاح','لاڤوكا (أفوكادو)','كاكي','شيليمويا','أناناس مستورد','الربيع','النعناع'];
 
-var state = { shop:{name:'',phone:'',addr:''}, lots:[], periods:[], settled:{}, view:{kind:'home', id:null} };
+var state = { shop:{name:'',phone:'',addr:''}, lots:[], periods:[], settled:{}, days:{}, view:{kind:'home', id:null} };
 var STORE_KEY = 'hisab-al-mushtariyat-v2';
 var draftLot = null;
 
@@ -288,6 +326,7 @@ function load(){
   if(!state.lots){state.lots=[];}
   if(!state.periods){state.periods=[];}
   delete state.myItems; delete state.itemCats;
+  if(!state.days){state.days={};}
   if(!state.settled){state.settled={};}
   if(!state.view){state.view={kind:'home',id:null};}
   state.lots.forEach(function(lot){ if(!lot.lines||!lot.lines.length){lot.lines=[newLine()];} if(!lot.date){lot.date=todayISO();} });
@@ -299,9 +338,10 @@ function currentLot(){ var l=lotById(state.view.id); if(l){return l;} if(draftLo
 function maybeCommitDraft(){ if(!draftLot||lotById(draftLot.id)){return;} var has=draftLot.lines.some(function(l){ return num(l.kg)>0||num(l.price)>0; }); if(has){ state.lots.push(draftLot); draftLot=null; } }
 
 /* ---- views ---- */
-var TITLES={home:'حساب المشتريات',day:'اليوم',week:'الفترة',lot:'عملية شراء',analysis:'تحليل الأصناف'};
+var TITLES={home:'حساب المشتريات',detail:'التفصيل',day:'اليوم',week:'الفترة',lot:'عملية شراء',analysis:'تحليل الأصناف'};
 function show(which){
-  ['homeView','dayView','weekView','lotView','analysisView'].forEach(function(id){ document.getElementById(id).classList.toggle('hidden', id!==which+'View'); });
+  ['homeView','detailView','dayView','weekView','lotView','analysisView'].forEach(function(id){ document.getElementById(id).classList.toggle('hidden', id!==which+'View'); });
+  document.getElementById('detailBtn').classList.toggle('hidden', which!=='home');
   document.getElementById('backBtn').classList.toggle('hidden', which==='home');
   setText(document.getElementById('title'), TITLES[which]||'حساب المشتريات');
 }
@@ -575,6 +615,133 @@ function refresh(){
   save();
 }
 
+/* ---- the detail page ---- */
+function dayEntry(date){
+  if(!state.days){state.days={};}
+  if(!state.days[date]){state.days[date]={in:'',start:'',rem:{}};}
+  var e=state.days[date];
+  if(!e.rem){e.rem={};}
+  return e;
+}
+function weekDates(endISO){ var out=[]; for(var i=6;i>=0;i--){ out.push(addDays(endISO,-i)); } return out; }
+function weekStartISO(endISO){ return addDays(endISO,-6); }
+function savedRem(date,key){
+  var best=null;
+  Object.keys(state.days||{}).forEach(function(d){
+    var e=state.days[d];
+    if(!e||!e.rem||d>date){return;}
+    var v=e.rem[key];
+    if(v===undefined||v===null||String(v).trim()===''){return;}
+    if(best===null||d>best.d){ best={d:d,v:v}; }
+  });
+  return best?best.v:'';
+}
+function openDetail(){ state.view={kind:'detail',id:null}; save(); paintDetail(); show('detail'); }
+function paintDetail(){
+  var end=todayISO(), start=weekStartISO(end);
+  var today=dayStats(end), w=periodStats(start,end);
+  setText(document.getElementById('dTodayDate'), end);
+  setNum(document.getElementById('dTodayCost'), money(today.cost));
+
+  // today's purchases, one row per item
+  var rows=[];
+  today.lots.forEach(function(lot){ (lot.lines||[]).forEach(function(l){
+    if(!lineName(l) && lineKilos(l)<=0 && lineCost(l)<=0){ return; }
+    rows.push('<tr><td>'+esc(lineName(l)||'بلا اسم')+'</td><td>'+kg(lineKilos(l))+'</td><td>'+money(lineCost(l))+'</td></tr>');
+  }); });
+  document.getElementById('dTodayRows').innerHTML = rows.length
+    ? '<table class="cats"><thead><tr><th>الصنف</th><th>الكيلو (كغ)</th><th>ما صرفت (درهم)</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+    : '<p class="hint">لا مشتريات اليوم بعد.</p>';
+
+  // the week
+  setText(document.getElementById('dWeekRange'), start+' → '+end);
+  var dates=weekDates(end).slice().reverse();
+  var wr='', totIn=0;
+  dates.forEach(function(d){
+    var st=dayStats(d), e=dayEntry(d);
+    totIn=round2(totIn+num(e.in));
+    wr+='<tr><td><bdi dir="ltr">'+d+'</bdi></td><td>'+money(st.cost)+'</td><td id="wkIn-'+d+'">'+money(num(e.in))+'</td></tr>';
+  });
+  wr+='<tr><td class="totline">المجموع</td><td class="totline">'+money(w.cost)+'</td><td class="totline" id="wkInTotal">'+money(totIn)+'</td></tr>';
+  document.getElementById('dWeekRows').innerHTML='<table class="cats"><thead><tr><th>اليوم</th><th>ما صرفت (درهم)</th><th>المدخول (درهم)</th></tr></thead><tbody>'+wr+'</tbody></table>';
+  setNum(document.getElementById('dWeekCost'), money(w.cost));
+  setNum(document.getElementById('dWeekIn'), money(totIn));
+  document.getElementById('dWeekItems').innerHTML=itemsTable(w.items);
+
+  // remaining per item, typed by him
+  var box=document.getElementById('dRemRows'); box.innerHTML='';
+  if(!w.items.length){ box.innerHTML='<p class="hint">لا أصناف في هذا الأسبوع بعد.</p>'; }
+  w.items.forEach(function(r,i){
+    var card=document.createElement('div'); card.className='card'; card.style.margin='0 0 8px';
+    var top=document.createElement('div'); top.className='dayrow';
+    var nm=document.createElement('div'); nm.className='l1'; nm.textContent=r.name;
+    var kgIn=document.createElement('div'); kgIn.className='muted';
+    mixText(kgIn,[{t:'الداخل '},{n:kg(r.kilos)},{t:' كغ'}]);
+    var left=document.createElement('div'); left.appendChild(nm); left.appendChild(kgIn);
+    top.appendChild(left);
+    var lab=document.createElement('label'); lab.textContent='الباقي (كغ)'; lab.setAttribute('for','rem-'+i);
+    var inp=document.createElement('input'); inp.id='rem-'+i; inp.type='text'; inp.inputMode='decimal'; inp.dir='ltr'; inp.placeholder='0.00';
+    inp.value=savedRem(end,r.key);
+    inp.addEventListener('input', function(){ var e=dayEntry(end); if(String(inp.value).trim()===''){ delete e.rem[r.key]; } else { e.rem[r.key]=inp.value; } save(); refreshDetail(); });
+    var outLine=document.createElement('div'); outLine.className='muted'; outLine.style.marginTop='8px';
+    outLine.appendChild(document.createTextNode('خرج (كغ): '));
+    var outWrap=document.createElement('span'); outWrap.id='out-'+i; outWrap.style.fontWeight='800'; outWrap.style.fontSize='17px';
+    outWrap.textContent='—';
+    outLine.appendChild(outWrap);
+    card.appendChild(top); card.appendChild(lab); card.appendChild(inp); card.appendChild(outLine);
+    box.appendChild(card);
+  });
+
+  // money fields, per day
+  function moneyRows(boxId, field, withNet){
+    var b=document.getElementById(boxId); b.innerHTML='';
+    dates.forEach(function(d){
+      var e=dayEntry(d);
+      var row=document.createElement('div'); row.style.padding='8px 0'; row.style.borderBottom='1px dashed #e3dccd';
+      var head=document.createElement('div'); head.className='dayrow';
+      var dt=document.createElement('div'); dt.className='l1'; dt.setAttribute('dir','ltr'); dt.style.textAlign='right'; dt.textContent=d;
+      head.appendChild(dt);
+      var lab=document.createElement('label'); lab.textContent=(field==='in'?'المدخول (درهم)':'بماذا بدأت اليوم (درهم)');
+      lab.setAttribute('for',field+'-'+d);
+      var inp=document.createElement('input'); inp.id=field+'-'+d; inp.type='text'; inp.inputMode='decimal'; inp.dir='ltr'; inp.placeholder='0.00'; inp.value=(e[field]===undefined?'':e[field]);
+      inp.addEventListener('input', function(){ var en=dayEntry(d); en[field]=inp.value; save(); refreshDetail(); });
+      row.appendChild(head); row.appendChild(lab); row.appendChild(inp);
+      if(withNet){
+        var netLine=document.createElement('div'); netLine.className='muted'; netLine.style.marginTop='8px';
+        netLine.appendChild(document.createTextNode('معك اليوم (درهم): '));
+        var net=document.createElement('span'); net.id='net-'+d; net.style.fontWeight='800'; net.style.fontSize='17px';
+        netLine.appendChild(net);
+        row.appendChild(netLine);
+      }
+      b.appendChild(row);
+    });
+  }
+  moneyRows('dInRows','in',false);
+  moneyRows('dStartRows','start',true);
+  refreshDetail();
+}
+function refreshDetail(){
+  var end=todayISO(), start=weekStartISO(end);
+  var w=periodStats(start,end);
+  var dates=weekDates(end).slice().reverse();
+  var totIn=0;
+  dates.forEach(function(d){
+    var e=dayEntry(d);
+    totIn=round2(totIn+num(e.in));
+    var cell=document.getElementById('wkIn-'+d); if(cell){ setNum(cell, money(num(e.in))); }
+    var net=document.getElementById('net-'+d);
+    if(net){ setNum(net, money(num(e.start)+num(e.in)-dayStats(d).cost)); }
+  });
+  var t=document.getElementById('dWeekIn'); if(t){ setNum(t, money(totIn)); }
+  var tt=document.getElementById('wkInTotal'); if(tt){ setNum(tt, money(totIn)); }
+  w.items.forEach(function(r,i){
+    var cell=document.getElementById('out-'+i); if(!cell){return;}
+    var rem=savedRem(end,r.key);
+    if(String(rem).trim()===''){ cell.textContent='—'; return; }
+    setNum(cell, kg(r.kilos-num(rem)));
+  });
+}
+
 /* ---- printing ---- */
 function printHeader(title,sub){
   var shopName=(state.shop.name||'').trim();
@@ -654,6 +821,7 @@ function reopenPeriod(id){
 /* ---- wiring ---- */
 document.getElementById('addToday').addEventListener('click', function(){ var lot=newLot(todayISO()); draftLot=lot; state.view={kind:'lot',id:lot.id}; paintLot(lot.id); show('lot'); });
 document.getElementById('dayAddLot').addEventListener('click', function(){ var lot=newLot(state.view.id); draftLot=lot; state.view={kind:'lot',id:lot.id}; paintLot(lot.id); show('lot'); });
+document.getElementById('detailBtn').addEventListener('click', function(){ openDetail(); });
 document.getElementById('moreBtn').addEventListener('click', function(){ var box=document.getElementById('moreBox'); box.classList.toggle('hidden'); this.textContent=box.classList.contains('hidden')?'المزيد: الفترة والتقرير والتحليل':'إخفاء'; });
 document.getElementById('openWeek').addEventListener('click', function(){ openWeek(); });
 document.getElementById('openAnalysis').addEventListener('click', function(){ openAnalysis(); });
@@ -712,6 +880,7 @@ load(); paintShop(); paintHome(); show('home');
   var v=state.view||{kind:'home'};
   if(v.kind==='lot'&&lotById(v.id)){ paintLot(v.id); show('lot'); return; }
   if(v.kind==='day'){ paintDay(v.id); show('day'); return; }
+  if(v.kind==='detail'){ paintDetail(); show('detail'); return; }
   if(v.kind==='week'){ paintPeriod(); show('week'); return; }
   if(v.kind==='analysis'){ paintAnalysis(); show('analysis'); return; }
   show('home');
@@ -719,7 +888,7 @@ load(); paintShop(); paintHome(); show('home');
 </script>
 <script>
 (function(){
-  var BUILD='2026-12-20.6';
+  var BUILD='2026-12-20.7';
   var stamp=document.getElementById('buildStamp');
   if(stamp){ stamp.textContent=BUILD; }
   function banner(msg, go){
