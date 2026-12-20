@@ -41,6 +41,8 @@ input[dir=ltr]{text-align:left}
 .hidden{display:none !important}
 .dayrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sectionTitle{font-size:15px;font-weight:700;margin:16px 0 8px;color:#3d372e}
+.itemPicker{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;padding:8px;background:#f3efe6;border:1px solid #e3dccd;border-radius:10px;max-height:230px;overflow-y:auto}
+.chip{border:1px solid #d9d1c2;background:#fff;color:#17140f;border-radius:16px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
 .cats{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
 .cats th,.cats td{padding:6px 4px;border-bottom:1px solid #e3dccd;text-align:right;font-variant-numeric:tabular-nums}
 .cats th{font-size:12.5px;color:#6d6355;font-weight:600}
@@ -109,7 +111,7 @@ input[dir=ltr]{text-align:left}
           <div><label for="shopAddr">المدينة</label><input id="shopAddr" placeholder="المدينة"></div>
         </div>
       </div>
-      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.5</bdi></p>
+      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.6</bdi></p>
       <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
       <p class="hint">يمسح كل العمليات من هذا الجهاز، ويعيد المحل فارغًا.</p>
       <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز.</div>
@@ -208,6 +210,8 @@ input[dir=ltr]{text-align:left}
 </div>
 
 <script>
+var ITEM_NAMES = ['طماطم','بصل','بطاطس','لوبيا خضراء','الشو (الملفوف)','حامض (الليمون)','برتقال','شفرول (القرنبيط)','جزر','سلاوي','لفت','ݣرعة حمراء','كورجيت','خيار','دنجال','بامبلموس','فلفل خضراء','فلفل حمراء حلوة','فلفلة حارة','فلفلة نويورة','ݣرعة مهيبيلة','بطاطس حلوة','بسباس','طماطم سوريز','رمان','كلمنتين','بنان مستورد','مانݣا','إجاص مستورد','تفاح','لاڤوكا (أفوكادو)','كاكي','شيليمويا','أناناس مستورد','الربيع','النعناع'];
+
 var state = { shop:{name:'',phone:'',addr:''}, lots:[], periods:[], settled:{}, view:{kind:'home', id:null} };
 var STORE_KEY = 'hisab-al-mushtariyat-v2';
 var draftLot = null;
@@ -489,7 +493,15 @@ function paintLot(id){
     var name=document.createElement('input'); name.placeholder='اسم الصنف'; name.value=l.d||''; name.style.flex='1'; name.style.marginLeft='8px';
     name.addEventListener('input', function(){ l.d=name.value; maybeCommitDraft(); save(); });
     var cost=document.createElement('span'); cost.className='lineCost'; cost.textContent=money(lineCost(l));
-    head.appendChild(name); head.appendChild(cost);
+    var pickBtn=document.createElement('button'); pickBtn.type='button'; pickBtn.className='btn sm alt pickBtn'; pickBtn.textContent='قائمة لحريزي'; pickBtn.style.marginLeft='8px'; pickBtn.style.whiteSpace='nowrap';
+    head.appendChild(name); head.appendChild(cost); head.appendChild(pickBtn);
+    var picker=document.createElement('div'); picker.className='itemPicker hidden';
+    ITEM_NAMES.forEach(function(nm){
+      var c=document.createElement('button'); c.type='button'; c.className='chip'; c.textContent=nm;
+      c.addEventListener('click', function(){ l.d=nm; name.value=nm; maybeCommitDraft(); save(); picker.classList.add('hidden'); });
+      picker.appendChild(c);
+    });
+    pickBtn.addEventListener('click', function(){ picker.classList.toggle('hidden'); });
 
     var g=document.createElement('div'); g.className='grid2';
     var bWrap=document.createElement('div'); var bl=document.createElement('label'); bl.textContent='الصناديق';
@@ -532,7 +544,7 @@ function paintLot(id){
       save(); paintLot(id);
     });
 
-    row.appendChild(head); row.appendChild(g); row.appendChild(seg); row.appendChild(pWrap);
+    row.appendChild(head); row.appendChild(picker); row.appendChild(g); row.appendChild(seg); row.appendChild(pWrap);
     row.appendChild(perKilo); row.appendChild(kilosLine); row.appendChild(del);
     box.appendChild(row);
   });
@@ -707,7 +719,7 @@ load(); paintShop(); paintHome(); show('home');
 </script>
 <script>
 (function(){
-  var BUILD='2026-12-20.5';
+  var BUILD='2026-12-20.6';
   var stamp=document.getElementById('buildStamp');
   if(stamp){ stamp.textContent=BUILD; }
   function banner(msg, go){
