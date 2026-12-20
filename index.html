@@ -88,13 +88,13 @@ input[dir=ltr]{text-align:left}
     </div>
 
     <div class="card">
-      <div class="sectionTitle" style="margin-top:0">الأسبوع <span class="muted" id="weekLabel" dir="ltr"></span></div>
+      <div class="sectionTitle" style="margin-top:0">الفترة المفتوحة <span class="muted" id="weekLabel" dir="ltr"></span></div>
       <div class="tot"><span class="k">ثمن الشراء (درهم)</span><span class="big" id="wCost">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="wRevenue">0.00</span></div>
       <div class="tot"><span class="k">الربح (درهم)</span><span class="big" id="wProfit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="wCash">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="wStock">0.00</span></div>
-      <button class="btn alt wide" id="openWeek" type="button" style="margin-top:10px">افتح الأسبوع</button>
+      <button class="btn alt wide" id="openWeek" type="button" style="margin-top:10px">افتح الفترة</button>
     </div>
 
     <button class="btn wide" id="newLot" type="button">عملية شراء جديدة</button>
@@ -154,11 +154,11 @@ input[dir=ltr]{text-align:left}
     <button class="btn wide" id="printDay" type="button">اطبع اليوم</button>
   </div>
 
-  <!-- ============ one week ============ -->
+  <!-- ============ one period (he closes it himself) ============ -->
   <div id="weekView" class="hidden">
     <div class="card">
       <div class="big" id="weekRange" dir="ltr"></div>
-      <div class="muted">المجموع من الأيام</div>
+      <div class="muted" id="periodState">فترة مفتوحة، المجموع من الأيام</div>
     </div>
     <div id="weekDays"></div>
     <div class="card" style="margin-top:12px">
@@ -171,7 +171,11 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="wkStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="wkStock">0.00</span></div>
     </div>
-    <button class="btn wide" id="printWeek" type="button">اطبع الأسبوع</button>
+    <button class="btn wide" id="printWeek" type="button">اطبع الفترة</button>
+    <button class="btn alt wide" id="closePeriod" type="button" style="margin-top:8px">أغلق الفترة الآن</button>
+    <div class="sectionTitle">الفترات المغلقة</div>
+    <div id="closedList"></div>
+    <p class="hint" id="noClosed">لا فترات مغلقة بعد.</p>
   </div>
 
   <!-- ============ customers ============ -->
@@ -239,6 +243,7 @@ input[dir=ltr]{text-align:left}
     <div class="card" style="margin-top:12px">
       <div class="tot"><span class="k">إجمالي الكيلو (كغ)</span><span class="big" id="sumKilos">0.00</span></div>
       <div class="tot"><span class="k">ثمن الشراء (درهم)</span><span class="big" id="sumCost">0.00</span></div>
+      <div class="tot"><span class="k">ثمن الكيلو عند الشراء (درهم)</span><span class="big" id="sumCostPerKilo">0.00</span></div>
     </div>
 
     <div class="card">
@@ -435,22 +440,50 @@ function allDates(){
   Object.keys(state.settled || {}).forEach(function(d){ set[d] = true; });
   return Object.keys(set).sort();
 }
-function weekStats(monday){
-  var out = { monday:monday, end:addDays(monday,6), cost:0, revenue:0, profit:0, stock:0, remainKg:0, cash:0, credit:0, days:[] };
-  for (var i = 0; i < 7; i++) {
-    var d = addDays(monday, i);
+/* a period is a stretch of days he closes himself; its figures are always summed from its days */
+function closedPeriods(){ return state.periods || []; }
+function openPeriodStart(){
+  var ps = closedPeriods();
+  if (!ps.length) { var dates = allDates(); return dates.length ? dates[0] : todayISO(); }
+  return addDays(ps[ps.length - 1].end, 1);
+}
+function periodStats(start, end){
+  var out = { start:start, end:end, cost:0, revenue:0, profit:0, stock:0, remainKg:0, cash:0, credit:0, days:[] };
+  var d = start;
+  var guard = 0;
+  while (d <= end && guard < 4000) {
+    guard++;
     var s = dayStats(d);
-    if (s.lots.length === 0 && !state.settled[d]) { continue; }
-    out.days.push(s);
-    out.cost += s.cost;
-    out.revenue += s.revenue;
-    out.profit += s.profit;
-    out.stock += s.stock;
-    out.remainKg += s.remainKg;
-    out.cash += s.cash;
-    out.credit += s.credit;
+    if (s.lots.length || s.revenue || s.cash || state.settled[d]) {
+      out.days.push(s);
+      out.cost += s.cost;
+      out.revenue += s.revenue;
+      out.profit += s.profit;
+      out.stock += s.stock;
+      out.remainKg += s.remainKg;
+      out.cash += s.cash;
+      out.credit += s.credit;
+    }
+    d = addDays(d, 1);
   }
   return out;
+}
+function openPeriodStats(){ return periodStats(openPeriodStart(), todayISO()); }
+function closePeriod(){
+  var start = openPeriodStart();
+  var end = todayISO();
+  var st = periodStats(start, end);
+  if (!st.days.length) { alert('لا عمليات في هذه الفترة بعد.'); return; }
+  if (!state.periods) { state.periods = []; }
+  state.periods.push({ id:'P' + Date.now(), start:start, end:end });
+  save(); paintPeriod(); paintHome();
+}
+function reopenPeriod(id){
+  var ps = closedPeriods();
+  if (!ps.length || ps[ps.length - 1].id !== id) { alert('يمكن إعادة فتح آخر فترة مغلقة فقط.'); return; }
+  if (!confirm('تعيد فتح هذه الفترة؟ ترجع أيامها إلى الفترة المفتوحة.')) { return; }
+  state.periods = ps.slice(0, ps.length - 1);
+  save(); paintPeriod(); paintHome();
 }
 
 /* ---------- storage: one JSON file on the device, through the app's own loopback server ---------- */
@@ -480,6 +513,7 @@ function load(){
   if (!state.shop) { state.shop = {name:'',phone:'',addr:''}; }
   if (!state.lots) { state.lots = []; }
   if (!state.settled) { state.settled = {}; }
+  if (!state.periods) { state.periods = []; }
   if (!state.sales) { state.sales = []; }
   if (!state.customers) { state.customers = []; }
   state.customers.forEach(function(c){
@@ -516,7 +550,7 @@ function lotById(id){
 }
 
 /* ---------- views ---------- */
-var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الأسبوع', lot:'عملية شراء', customers:'الزبائن', customer:'زبون' };
+var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الفترة', lot:'عملية شراء', customers:'الزبائن', customer:'زبون' };
 function show(which){
   ['homeView','dayView','weekView','lotView','customersView','customerView'].forEach(function(id){
     document.getElementById(id).classList.toggle('hidden', id !== which + 'View');
@@ -535,9 +569,8 @@ function paintHome(){
   setNum(document.getElementById('tCash'), money(t.cash));
   setNum(document.getElementById('tStockKg'), kg(t.remainKg));
 
-  var mon = mondayOf(today);
-  var w = weekStats(mon);
-  setText(document.getElementById('weekLabel'), mon + ' → ' + addDays(mon, 6));
+  var w = openPeriodStats();
+  setText(document.getElementById('weekLabel'), w.start <= w.end ? (w.start + ' → ' + w.end) : ('تبدأ من ' + w.start));
   setNum(document.getElementById('wCost'), money(w.cost));
   setNum(document.getElementById('wRevenue'), money(w.revenue));
   setNum(document.getElementById('wProfit'), money(w.profit));
@@ -621,9 +654,10 @@ function paintDay(date){
   setNum(document.getElementById('dStock'), money(s.stock));
 }
 
-function paintWeek(mon){
-  var w = weekStats(mon);
-  setText(document.getElementById('weekRange'), mon + ' → ' + w.end);
+function paintPeriod(){
+  var w = openPeriodStats();
+  setText(document.getElementById('weekRange'), w.start <= w.end ? (w.start + ' → ' + w.end) : ('تبدأ من ' + w.start));
+  setText(document.getElementById('periodState'), 'فترة مفتوحة، المجموع من الأيام. أنت من يغلقها.');
   var box = document.getElementById('weekDays');
   box.innerHTML = '';
   w.days.forEach(function(s){
@@ -655,6 +689,39 @@ function paintWeek(mon){
   setNum(document.getElementById('wkOwed'), money(owedTotal()));
   setNum(document.getElementById('wkStockKg'), kg(w.remainKg));
   setNum(document.getElementById('wkStock'), money(w.stock));
+  paintClosedPeriods();
+}
+
+function paintClosedPeriods(){
+  var box = document.getElementById('closedList');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var ps = closedPeriods();
+  document.getElementById('noClosed').classList.toggle('hidden', ps.length > 0);
+  ps.slice().reverse().forEach(function(p){
+    var st = periodStats(p.start, p.end);
+    var el = document.createElement('div'); el.className = 'card';
+    var row = document.createElement('div'); row.className = 'dayrow';
+    var left = document.createElement('div');
+    var t = document.createElement('div'); t.className = 'l1'; t.textContent = p.start + ' → ' + p.end;
+    t.setAttribute('dir','ltr'); t.style.textAlign = 'right';
+    var b = document.createElement('span'); b.className = 'badge'; b.textContent = 'مغلقة';
+    left.appendChild(t); left.appendChild(b);
+    var right = document.createElement('div'); right.style.textAlign = 'left';
+    var pr = document.createElement('div'); pr.className = 'big ' + (st.profit < 0 ? 'neg' : 'pos');
+    setNum(pr, money(st.profit));
+    var lab = document.createElement('div'); lab.className = 'muted'; lab.textContent = 'الربح (درهم)';
+    right.appendChild(pr); right.appendChild(lab);
+    row.appendChild(left); row.appendChild(right);
+    el.appendChild(row);
+    var meta = document.createElement('div'); meta.className = 'muted'; meta.style.marginTop = '6px';
+    mixText(meta, [{t:'شراء '}, {n:money(st.cost)}, {t:' · مبيع '}, {n:money(st.revenue)}, {t:' · باقي '}, {n:kg(st.remainKg)}, {t:' كغ بقيمة '}, {n:money(st.stock)}, {t:' درهم'}]);
+    el.appendChild(meta);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm alt'; btn.textContent = 'إعادة فتح'; btn.style.marginTop = '8px';
+    btn.addEventListener('click', function(ev){ ev.stopPropagation(); reopenPeriod(p.id); });
+    el.appendChild(btn);
+    box.appendChild(el);
+  });
 }
 
 function openCustomers(){ state.view = {kind:'customers', id:null}; save(); paintCustomers(); show('customers'); }
@@ -785,6 +852,8 @@ function paintLot(id){
     pi.addEventListener('focus', function(){ this.select(); });
     pWrap.appendChild(pl); pWrap.appendChild(pi);
 
+    var perKiloLine = document.createElement('div'); perKiloLine.className = 'muted perKilo';
+    perKiloLine.style.marginTop = '4px';
     var kilosLine = document.createElement('div'); kilosLine.className = 'muted'; kilosLine.style.marginTop = '6px';
     kilosLine.appendChild(document.createTextNode('الكيلو: '));
     var kb = document.createElement('bdi'); kb.setAttribute('dir','ltr'); kb.textContent = kg(lineKilos(l));
@@ -799,7 +868,7 @@ function paintLot(id){
     });
 
     row.appendChild(head); row.appendChild(g); row.appendChild(seg); row.appendChild(pWrap);
-    row.appendChild(kilosLine); row.appendChild(del);
+    row.appendChild(perKiloLine); row.appendChild(kilosLine); row.appendChild(del);
     box.appendChild(row);
   });
 
@@ -874,6 +943,7 @@ function refresh(){
   if (!lot) { return; }
   setNum(document.getElementById('sumKilos'), kg(lotKilos(lot)));
   setNum(document.getElementById('sumCost'), money(lotCost(lot)));
+  setNum(document.getElementById('sumCostPerKilo'), money(lotCostPerKilo(lot)));
   setNum(document.getElementById('soldKg'), kg(lotSoldKilos(lot)));
   setNum(document.getElementById('revenue'), money(lotRevenue(lot)));
   setNum(document.getElementById('cashRev'), money(lotCashRevenue(lot)));
@@ -886,6 +956,18 @@ function refresh(){
   setNum(document.getElementById('remainKg'), kg(lotRemainKilos(lot)));
   setNum(document.getElementById('remainValue'), money(lotStockValue(lot)));
   document.getElementById('lossWarn').classList.toggle('hidden', !(lotRevenue(lot) > 0 && profit < 0));
+  var perKilos = document.querySelectorAll('#lineList .perKilo');
+  lot.lines.forEach(function(l, i){
+    if (!perKilos[i]) { return; }
+    var k = lineKilos(l);
+    perKilos[i].textContent = '';
+    if (k > 0 && num(l.price) > 0) {
+      perKilos[i].appendChild(document.createTextNode('يعني '));
+      var b1 = document.createElement('bdi'); b1.setAttribute('dir','ltr'); b1.textContent = money(lineCost(l) / k);
+      perKilos[i].appendChild(b1);
+      perKilos[i].appendChild(document.createTextNode(' درهم للكيلو'));
+    }
+  });
   var costs = document.querySelectorAll('#lineList .lineCost');
   var kilosEls = document.querySelectorAll('#lineList .muted');
   lot.lines.forEach(function(l, i){
@@ -949,9 +1031,9 @@ function printDay(date){
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(s.stock)));
   setText(document.getElementById('pFoot'), state.settled[date] ? 'هذا اليوم مسوى.' : 'هذا اليوم غير مسوى بعد.');
 }
-function printWeek(mon){
-  var w = weekStats(mon);
-  printHeader('حساب الأسبوع', mon + ' → ' + w.end);
+function printWeek(){
+  var w = openPeriodStats();
+  printHeader('حساب الفترة', w.start <= w.end ? (w.start + ' → ' + w.end) : ('تبدأ من ' + w.start));
   var head = document.getElementById('pHead');
   head.innerHTML = '';
   var tr = document.createElement('tr');
@@ -999,9 +1081,9 @@ document.getElementById('dayAddLot').addEventListener('click', function(){
 });
 document.getElementById('openToday').addEventListener('click', function(){ openDay(todayISO()); });
 document.getElementById('openWeek').addEventListener('click', function(){
-  var mon = mondayOf(todayISO());
-  state.view = {kind:'week', id:mon}; save(); paintWeek(mon); show('week');
+  state.view = {kind:'week', id:null}; save(); paintPeriod(); show('week');
 });
+document.getElementById('closePeriod').addEventListener('click', function(){ closePeriod(); });
 document.getElementById('backBtn').addEventListener('click', function(){
   var v = state.view || {kind:'home'};
   if (v.kind === 'lot') { openDay(lotById(v.id) ? lotById(v.id).date : todayISO()); return; }
@@ -1121,7 +1203,7 @@ document.getElementById('printBtn').addEventListener('click', function(){
   doPrint();
 });
 document.getElementById('printDay').addEventListener('click', function(){ printDay(state.view.id); doPrint(); });
-document.getElementById('printWeek').addEventListener('click', function(){ printWeek(state.view.id); doPrint(); });
+document.getElementById('printWeek').addEventListener('click', function(){ printWeek(); doPrint(); });
 document.getElementById('delLot').addEventListener('click', function(){
   var lot = lotById(state.view.id); if (!lot) { return; }
   if (!confirm('تحذف هذه العملية؟')) { return; }
@@ -1195,7 +1277,7 @@ load(); paintShop();
   var v = state.view || {kind:'home'};
   if (v.kind === 'lot' && lotById(v.id)) { paintLot(v.id); show('lot'); return; }
   if (v.kind === 'day') { paintDay(v.id); show('day'); return; }
-  if (v.kind === 'week') { paintWeek(v.id); show('week'); return; }
+  if (v.kind === 'week') { paintPeriod(); show('week'); return; }
   if (v.kind === 'customers') { paintCustomers(); show('customers'); return; }
   if (v.kind === 'customer' && custById(v.id)) { paintCustomer(v.id); show('customer'); return; }
   paintHome(); show('home');
