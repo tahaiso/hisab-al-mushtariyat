@@ -136,7 +136,6 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">مجموع المبيع إلى الآن (درهم)</span><span class="big" id="aRevenue">0.00</span></div>
       <div class="tot"><span class="k">مجموع الربح إلى الآن (درهم)</span><span class="big" id="aProfit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="aCash">0.00</span></div>
-      <div class="tot"><span class="k">على التقسيط (درهم)</span><span class="big" id="aCredit">0.00</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="aStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="aStock">0.00</span></div>
       <div class="sectionTitle">حسب الصنف</div>
@@ -154,7 +153,7 @@ input[dir=ltr]{text-align:left}
     </div>
 
     <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
-    <p class="hint">يمسح كل العمليات والزبائن والدفعات من هذا الجهاز، ويعيد المحل فارغًا.</p>
+    <p class="hint">يمسح كل العمليات والمبالغ من هذا الجهاز، ويعيد المحل فارغًا.</p>
     <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز. البيانات لن تبقى بعد إغلاق الصفحة.</div>
     <p class="hint">البيانات محفوظة داخل هذا المتصفح على هذا الجهاز فقط. إذا مسحت بيانات الموقع من إعدادات المتصفح، أو فتحت الصفحة في متصفح آخر أو من نافذة خاصة، تبدأ من جديد.</p>
   </div>
@@ -187,7 +186,6 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">ثمن الشراء (رأس المال، درهم)</span><span class="big" id="dCost">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="dRevenue">0.00</span></div>
       <div class="tot"><span class="k">الربح المحسوب (درهم)</span><span class="big" id="dProfit">0.00</span></div>
-      <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="dCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل اليوم (درهم)</span><span class="big" id="dCash">0.00</span></div>
       <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="dCashBox">—</span></div>
       <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="dCashGap">—</span></div>
@@ -210,7 +208,6 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">ثمن الشراء (رأس المال، درهم)</span><span class="big" id="wkCost">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="wkRevenue">0.00</span></div>
       <div class="tot"><span class="k">الربح المحسوب (درهم)</span><span class="big" id="wkProfit">0.00</span></div>
-      <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="wkCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="wkCash">0.00</span></div>
       <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="wkCashBox">—</span></div>
       <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="wkCashGap">—</span></div>
@@ -354,7 +351,6 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">كيلو باقي (كغ)</span><span class="big" id="remainKg">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="revenue">0.00</span></div>
       <div class="tot"><span class="k">منه نقدا (درهم)</span><span class="big" id="cashRev">0.00</span></div>
-      <div class="tot"><span class="k">منه تقسيط (درهم)</span><span class="big" id="creditRev">0.00</span></div>
       <div class="tot"><span class="k">الربح (درهم)</span><span class="big" id="profit">0.00</span></div>
       <div class="tot"><span class="k">نسبة الربح (%)</span><span class="big" id="margin">0%</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="remainValue">0.00</span></div>
@@ -805,7 +801,6 @@ function paintHome(){
   setNum(document.getElementById('aRevenue'), money(a.revenue));
   setNum(document.getElementById('aProfit'), money(a.profit));
   setNum(document.getElementById('aCash'), money(a.cash));
-  setNum(document.getElementById('aCredit'), money(a.credit));
   setNum(document.getElementById('aStockKg'), kg(a.remainKg));
   setNum(document.getElementById('aStock'), money(a.stock));
   document.getElementById('aCats').innerHTML = catsTable(a.cats);
@@ -878,7 +873,6 @@ function paintDay(date){
   setNum(document.getElementById('dCost'), money(s.cost));
   setNum(document.getElementById('dRevenue'), money(s.revenue));
   setNum(document.getElementById('dProfit'), money(s.profit));
-  setNum(document.getElementById('dCredit'), money(s.credit));
   setNum(document.getElementById('dCash'), money(s.cash));
   setNum(document.getElementById('dStockKg'), kg(s.remainKg));
   setNum(document.getElementById('dStock'), money(s.stock));
@@ -944,7 +938,6 @@ function paintPeriod(){
   setNum(document.getElementById('wkCost'), money(w.cost));
   setNum(document.getElementById('wkRevenue'), money(w.revenue));
   setNum(document.getElementById('wkProfit'), money(w.profit));
-  setNum(document.getElementById('wkCredit'), money(w.credit));
   setNum(document.getElementById('wkCash'), money(w.cash));
   setNum(document.getElementById('wkStockKg'), kg(w.remainKg));
   setNum(document.getElementById('wkStock'), money(w.stock));
@@ -1445,24 +1438,17 @@ function paintSales(lot){
     t.appendChild(bK); t.appendChild(document.createTextNode(' كغ · '));
     t.appendChild(bP); t.appendChild(document.createTextNode(' درهم للكيلو'));
     var meta = document.createElement('div'); meta.className = 'muted';
-    var state1 = sale.mode === 'credit' ? ('تقسيط' + (sale.customerName ? ' · ' + sale.customerName : '')) : 'نقدا';
+    var state1 = 'بيع';
     meta.textContent = sale.date + ' · ' + state1;
     left.appendChild(t); left.appendChild(meta);
     var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
-    var v = document.createElement('span'); v.className = 'big ' + (sale.mode === 'credit' ? '' : 'pos');
+    var v = document.createElement('span'); v.className = 'big pos';
     setNum(v, money(saleRevenue(sale)));
     var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
     del.addEventListener('click', function(){
       var msg = 'تحذف البيع: ' + kg(sale.kilos) + ' كغ × ' + money(sale.price) + ' درهم، بتاريخ ' + sale.date +
-                '، ' + (sale.mode === 'credit' ? ('على التقسيط' + (sale.customerName ? ' عند ' + sale.customerName : '')) : 'نقدا') +
-                '، بمبلغ ' + money(saleRevenue(sale)) + ' درهم؟' +
-                (sale.mode === 'credit' ? ' ويُحذف الدين المسجل على الزبون معه.' : '');
+                '، بمبلغ ' + money(saleRevenue(sale)) + ' درهم؟';
       if (!confirm(msg)) { return; }
-      if (sale.mode === 'credit' && sale.chargeId) {
-        state.customers.forEach(function(c){
-          c.charges = (c.charges || []).filter(function(x){ return x.id !== sale.chargeId; });
-        });
-      }
       state.sales = state.sales.filter(function(x){ return x.id !== sale.id; });
       save(); paintLot(lot.id);
     });
@@ -1482,7 +1468,6 @@ function refresh(){
   setNum(document.getElementById('soldKg'), kg(lotSoldKilos(lot)));
   setNum(document.getElementById('revenue'), money(lotRevenue(lot)));
   setNum(document.getElementById('cashRev'), money(lotCashRevenue(lot)));
-  setNum(document.getElementById('creditRev'), money(lotCreditRevenue(lot)));
   var profit = lotProfit(lot);
   var pEl = document.getElementById('profit');
   setNum(pEl, money(profit));
@@ -1540,7 +1525,7 @@ function printDay(date){
   var head = document.getElementById('pHead');
   head.innerHTML = '';
   var tr = document.createElement('tr');
-  ['الصنف','الشراء (درهم)','المبيع (درهم)','الربح (درهم)','نقدا (درهم)','تقسيط (درهم)','الباقي (كغ)'].forEach(function(t){
+  ['الصنف','الشراء (درهم)','المبيع (درهم)','الربح (درهم)','الباقي (كغ)'].forEach(function(t){
     var th = document.createElement('th'); th.textContent = t; tr.appendChild(th);
   });
   head.appendChild(tr);
@@ -1549,8 +1534,7 @@ function printDay(date){
   s.lots.forEach(function(lot){
     var r = document.createElement('tr');
     var name = lot.lines.map(function(l){ return l.d || 'صنف'; }).join(' + ');
-    [name, money(lotCost(lot)), money(lotRevenue(lot)), money(lotProfit(lot)),
-     money(lotCashRevenue(lot)), money(lotCreditRevenue(lot)), kg(lotRemainKilos(lot))].forEach(function(v){
+    [name, money(lotCost(lot)), money(lotRevenue(lot)), money(lotProfit(lot)), kg(lotRemainKilos(lot))].forEach(function(v){
       var td = document.createElement('td'); td.textContent = v; r.appendChild(td);
     });
     body.appendChild(r);
@@ -1560,7 +1544,6 @@ function printDay(date){
   sum.appendChild(sumRow('ثمن الشراء (رأس المال، درهم)', money(s.cost)));
   sum.appendChild(sumRow('المبيع (درهم)', money(s.revenue)));
   sum.appendChild(sumRow('الربح المحسوب (درهم)', money(s.profit), true));
-  sum.appendChild(sumRow('منه على التقسيط (درهم)', money(s.credit)));
   sum.appendChild(sumRow('النقد الداخل اليوم (درهم)', money(s.cash), true));
   sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(s.remainKg)));
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(s.stock)));
@@ -1748,8 +1731,6 @@ document.getElementById('printBtn').addEventListener('click', function(){
   sum.appendChild(sumRow('إجمالي الكيلو (كغ)', kg(lotKilos(lot))));
   sum.appendChild(sumRow('ثمن الشراء (درهم)', money(lotCost(lot)), true));
   sum.appendChild(sumRow('المبيع (درهم)', money(lotRevenue(lot))));
-  sum.appendChild(sumRow('منه نقدا (درهم)', money(lotCashRevenue(lot))));
-  sum.appendChild(sumRow('منه تقسيط (درهم)', money(lotCreditRevenue(lot))));
   sum.appendChild(sumRow('الربح (درهم)', money(lotProfit(lot)), true));
   sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(lotRemainKilos(lot))));
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(lotStockValue(lot))));
