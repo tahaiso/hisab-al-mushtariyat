@@ -104,6 +104,19 @@ input[dir=ltr]{text-align:left}
     <p class="hint" id="emptyHint">لا عمليات بعد. اضغط «عملية شراء جديدة».</p>
 
     <div class="card">
+      <div class="sectionTitle" style="margin-top:0">كل السلع</div>
+      <div class="tot"><span class="k">مجموع الشراء إلى الآن (درهم)</span><span class="big" id="aCost">0.00</span></div>
+      <div class="tot"><span class="k">مجموع المبيع إلى الآن (درهم)</span><span class="big" id="aRevenue">0.00</span></div>
+      <div class="tot"><span class="k">مجموع الربح إلى الآن (درهم)</span><span class="big" id="aProfit">0.00</span></div>
+      <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="aCash">0.00</span></div>
+      <div class="tot"><span class="k">على التقسيط (درهم)</span><span class="big" id="aCredit">0.00</span></div>
+      <div class="tot"><span class="k">مستحق عند الزبناء (درهم)</span><span class="big" id="aOwed">0.00</span></div>
+      <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="aStockKg">0.00</span></div>
+      <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="aStock">0.00</span></div>
+      <button class="btn alt wide" id="openStock" type="button" style="margin-top:10px">افتح قائمة الباقي صنفًا صنفًا</button>
+    </div>
+
+    <div class="card">
       <div class="sectionTitle" style="margin-top:0">الزبائن</div>
       <div class="tot"><span class="k">إجمالي ما على الزبائن (درهم)</span><span class="big" id="owedTotal">0.00</span></div>
       <p class="hint">هذا دين عند الزبائن، وليس من رأس المال ولا من الربح.</p>
@@ -138,6 +151,13 @@ input[dir=ltr]{text-align:left}
       <p class="hint">الأيام المسواة تبقى محسوبة في مجموع اليوم والأسبوع.</p>
     </div>
 
+    <div class="card">
+      <label for="cashBox">صندوق المحل (درهم) — المبلغ الذي عددته في الصندوق هذا اليوم</label>
+      <input id="cashBox" type="text" inputmode="decimal" dir="ltr" placeholder="0.00">
+      <div class="muted" id="cashDiff" style="margin-top:8px"></div>
+      <p class="hint">هذا رقمك أنت، تكتبه بيدك. لا يُحسب من المبيعات.</p>
+    </div>
+
     <div id="dayLots"></div>
     <button class="btn alt wide" id="dayAddLot" type="button">أضف عملية لهذا اليوم</button>
 
@@ -148,6 +168,8 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="dCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل اليوم (درهم)</span><span class="big" id="dCash">0.00</span></div>
       <div class="tot"><span class="k">مستحق عند الزبناء (المجموع الآن، درهم)</span><span class="big" id="dOwed">0.00</span></div>
+      <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="dCashBox">—</span></div>
+      <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="dCashGap">—</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="dStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="dStock">0.00</span></div>
     </div>
@@ -168,6 +190,8 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="wkCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="wkCash">0.00</span></div>
       <div class="tot"><span class="k">مستحق عند الزبناء (المجموع الآن، درهم)</span><span class="big" id="wkOwed">0.00</span></div>
+      <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="wkCashBox">—</span></div>
+      <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="wkCashGap">—</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="wkStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="wkStock">0.00</span></div>
     </div>
@@ -176,6 +200,20 @@ input[dir=ltr]{text-align:left}
     <div class="sectionTitle">الفترات المغلقة</div>
     <div id="closedList"></div>
     <p class="hint" id="noClosed">لا فترات مغلقة بعد.</p>
+    <p class="hint">الفترات المغلقة تبقى محفوظة دائمًا، وأيامها تبقى كاملة. لا شيء يُمسح من نفسه.</p>
+  </div>
+
+  <!-- ============ every lot, item by item ============ -->
+  <div id="stockView" class="hidden">
+    <div class="card">
+      <div class="tot"><span class="k">الباقي في كل السلع (كغ)</span><span class="big" id="sKilos">0.00</span></div>
+      <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="sValue">0.00</span></div>
+      <div class="tot"><span class="k">مجموع الشراء (درهم)</span><span class="big" id="sCost">0.00</span></div>
+      <div class="tot"><span class="k">مجموع المبيع (درهم)</span><span class="big" id="sRevenue">0.00</span></div>
+      <div class="tot"><span class="k">مجموع الربح (درهم)</span><span class="big" id="sProfit">0.00</span></div>
+    </div>
+    <div id="stockList"></div>
+    <p class="hint" id="noStock">لا سلع باقية.</p>
   </div>
 
   <!-- ============ customers ============ -->
@@ -414,6 +452,21 @@ function creditSalesOn(date){
     .reduce(function(t,s){ return t + saleRevenue(s); }, 0);
 }
 
+/* the cash box is his own count, typed; never derived from the sales */
+function cashBoxRaw(date){ return state.cashBox ? state.cashBox[date] : undefined; }
+function cashBoxHas(date){ var v = cashBoxRaw(date); return v !== undefined && String(v).trim() !== ''; }
+function cashBoxOf(date){ return cashBoxHas(date) ? num(cashBoxRaw(date)) : 0; }
+function cashGap(date){ return cashBoxOf(date) - cashIn(date); }
+function periodCashBox(start, end){
+  var sum = 0, expected = 0, days = 0;
+  var d = start, guard = 0;
+  while (d <= end && guard < 4000) {
+    guard++;
+    if (cashBoxHas(d)) { sum += cashBoxOf(d); expected += cashIn(d); days++; }
+    d = addDays(d, 1);
+  }
+  return { counted:sum, expected:expected, gap:sum - expected, days:days };
+}
 function dayStats(date){
   var out = { date:date, cost:0, revenue:0, profit:0, kilos:0, sold:0, remainKg:0, stock:0, cash:0, credit:0, lots:[] };
   state.lots.forEach(function(lot){
@@ -440,6 +493,32 @@ function allDates(){
   Object.keys(state.settled || {}).forEach(function(d){ set[d] = true; });
   return Object.keys(set).sort();
 }
+/* every lot, every sale, all dates: the same functions the day and the period use */
+function allGoodsStats(){
+  var out = { cost:0, revenue:0, profit:0, cash:0, credit:0, owed:owedTotal(), remainKg:0, stock:0, items:[] };
+  state.lots.forEach(function(lot){
+    out.cost += lotCost(lot);
+    out.revenue += lotRevenue(lot);
+    out.profit += lotProfit(lot);
+    out.cash += lotCashRevenue(lot);
+    out.credit += lotCreditRevenue(lot);
+    out.remainKg += lotRemainKilos(lot);
+    out.stock += lotStockValue(lot);
+    out.items.push({
+      id: lot.id,
+      name: lot.lines.map(function(l){ return (l.d || '').trim(); }).filter(function(x){ return x; }).join(' + ') || 'صنف',
+      date: lot.date,
+      kilosLeft: lotRemainKilos(lot),
+      valueLeft: lotStockValue(lot),
+      costPerKilo: lotCostPerKilo(lot)
+    });
+  });
+  state.customers.forEach(function(c){
+    (c.payments || []).forEach(function(p){ out.cash += num(p.amount); });
+  });
+  return out;
+}
+
 /* a period is a stretch of days he closes himself; its figures are always summed from its days */
 function closedPeriods(){ return state.periods || []; }
 function openPeriodStart(){
@@ -475,13 +554,14 @@ function closePeriod(){
   var st = periodStats(start, end);
   if (!st.days.length) { alert('لا عمليات في هذه الفترة بعد.'); return; }
   if (!state.periods) { state.periods = []; }
+  if (!state.cashBox) { state.cashBox = {}; }
   state.periods.push({ id:'P' + Date.now(), start:start, end:end });
   save(); paintPeriod(); paintHome();
 }
 function reopenPeriod(id){
   var ps = closedPeriods();
   if (!ps.length || ps[ps.length - 1].id !== id) { alert('يمكن إعادة فتح آخر فترة مغلقة فقط.'); return; }
-  if (!confirm('تعيد فتح هذه الفترة؟ ترجع أيامها إلى الفترة المفتوحة.')) { return; }
+  if (!confirm('تعيد فتح الفترة ' + ps[ps.length-1].start + ' → ' + ps[ps.length-1].end + '؟ أيامها ترجع إلى الفترة المفتوحة، ولا يُحذف أي شيء.')) { return; }
   state.periods = ps.slice(0, ps.length - 1);
   save(); paintPeriod(); paintHome();
 }
@@ -550,9 +630,9 @@ function lotById(id){
 }
 
 /* ---------- views ---------- */
-var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الفترة', lot:'عملية شراء', customers:'الزبائن', customer:'زبون' };
+var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الفترة', lot:'عملية شراء', customers:'الزبائن', customer:'زبون', stock:'الباقي في السلع' };
 function show(which){
-  ['homeView','dayView','weekView','lotView','customersView','customerView'].forEach(function(id){
+  ['homeView','dayView','weekView','lotView','customersView','customerView','stockView'].forEach(function(id){
     document.getElementById(id).classList.toggle('hidden', id !== which + 'View');
   });
   document.getElementById('backBtn').classList.toggle('hidden', which === 'home');
@@ -578,6 +658,16 @@ function paintHome(){
   setNum(document.getElementById('wStock'), money(w.stock));
 
   setNum(document.getElementById('owedTotal'), money(owedTotal()));
+
+  var a = allGoodsStats();
+  setNum(document.getElementById('aCost'), money(a.cost));
+  setNum(document.getElementById('aRevenue'), money(a.revenue));
+  setNum(document.getElementById('aProfit'), money(a.profit));
+  setNum(document.getElementById('aCash'), money(a.cash));
+  setNum(document.getElementById('aCredit'), money(a.credit));
+  setNum(document.getElementById('aOwed'), money(a.owed));
+  setNum(document.getElementById('aStockKg'), kg(a.remainKg));
+  setNum(document.getElementById('aStock'), money(a.stock));
 
   var box = document.getElementById('days');
   box.innerHTML = '';
@@ -652,6 +742,32 @@ function paintDay(date){
   setNum(document.getElementById('dOwed'), money(owedTotal()));
   setNum(document.getElementById('dStockKg'), kg(s.remainKg));
   setNum(document.getElementById('dStock'), money(s.stock));
+
+  var boxEl = document.getElementById('cashBox');
+  boxEl.value = cashBoxHas(date) ? String(cashBoxRaw(date)) : '';
+  var gapEl = document.getElementById('dCashGap');
+  var countedEl = document.getElementById('dCashBox');
+  var diffEl = document.getElementById('cashDiff');
+  if (!cashBoxHas(date)) {
+    setText(countedEl, '—');
+    setText(gapEl, '—');
+    diffEl.textContent = 'لم تدخل مبلغ الصندوق لهذا اليوم.';
+    diffEl.className = 'muted';
+  } else {
+    var gap = cashGap(date);
+    setNum(countedEl, money(cashBoxOf(date)));
+    setNum(gapEl, money(gap));
+    if (Math.abs(gap) < 0.005) {
+      diffEl.textContent = 'الصندوق مطابق للنقد المتوقع من المبيعات والدفعات.';
+      diffEl.className = 'muted';
+    } else if (gap > 0) {
+      diffEl.textContent = 'في الصندوق أكثر من المتوقع بـ ' + money(gap) + ' درهم.';
+      diffEl.className = 'warn';
+    } else {
+      diffEl.textContent = 'في الصندوق أقل من المتوقع بـ ' + money(-gap) + ' درهم.';
+      diffEl.className = 'warn';
+    }
+  }
 }
 
 function paintPeriod(){
@@ -689,6 +805,14 @@ function paintPeriod(){
   setNum(document.getElementById('wkOwed'), money(owedTotal()));
   setNum(document.getElementById('wkStockKg'), kg(w.remainKg));
   setNum(document.getElementById('wkStock'), money(w.stock));
+  var pc = periodCashBox(w.start, w.end);
+  if (pc.days === 0) {
+    setText(document.getElementById('wkCashBox'), '—');
+    setText(document.getElementById('wkCashGap'), '—');
+  } else {
+    setNum(document.getElementById('wkCashBox'), money(pc.counted));
+    setNum(document.getElementById('wkCashGap'), money(pc.gap));
+  }
   paintClosedPeriods();
 }
 
@@ -716,10 +840,47 @@ function paintClosedPeriods(){
     el.appendChild(row);
     var meta = document.createElement('div'); meta.className = 'muted'; meta.style.marginTop = '6px';
     mixText(meta, [{t:'شراء '}, {n:money(st.cost)}, {t:' · مبيع '}, {n:money(st.revenue)}, {t:' · باقي '}, {n:kg(st.remainKg)}, {t:' كغ بقيمة '}, {n:money(st.stock)}, {t:' درهم'}]);
+    var pc2 = periodCashBox(p.start, p.end);
+    if (pc2.days > 0) {
+      var meta2 = document.createElement('div'); meta2.className = 'muted'; meta2.style.marginTop = '4px';
+      mixText(meta2, [{t:'صندوق المحل '}, {n:money(pc2.counted)}, {t:' درهم · الفرق '}, {n:money(pc2.gap)}, {t:' درهم'}]);
+      el.appendChild(meta2);
+    }
     el.appendChild(meta);
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm alt'; btn.textContent = 'إعادة فتح'; btn.style.marginTop = '8px';
     btn.addEventListener('click', function(ev){ ev.stopPropagation(); reopenPeriod(p.id); });
     el.appendChild(btn);
+    box.appendChild(el);
+  });
+}
+
+function openStock(){ state.view = {kind:'stock', id:null}; save(); paintStock(); show('stock'); }
+
+function paintStock(){
+  var a = allGoodsStats();
+  setNum(document.getElementById('sKilos'), kg(a.remainKg));
+  setNum(document.getElementById('sValue'), money(a.stock));
+  setNum(document.getElementById('sCost'), money(a.cost));
+  setNum(document.getElementById('sRevenue'), money(a.revenue));
+  setNum(document.getElementById('sProfit'), money(a.profit));
+  var box = document.getElementById('stockList');
+  box.innerHTML = '';
+  var left = a.items.filter(function(it){ return it.kilosLeft > 0.0001; });
+  document.getElementById('noStock').classList.toggle('hidden', left.length > 0);
+  left.forEach(function(it){
+    var el = document.createElement('div'); el.className = 'card dayrow';
+    var l = document.createElement('div');
+    var t = document.createElement('div'); t.className = 'l1'; t.textContent = it.name;
+    var d1 = document.createElement('div'); d1.className = 'muted'; d1.textContent = it.date; d1.setAttribute('dir','ltr'); d1.style.textAlign = 'right';
+    var m = document.createElement('div'); m.className = 'muted'; m.style.marginTop = '4px';
+    mixText(m, [{n:kg(it.kilosLeft)}, {t:' كغ · ثمن الكيلو '}, {n:money(it.costPerKilo)}, {t:' درهم'}]);
+    l.appendChild(t); l.appendChild(d1); l.appendChild(m);
+    var r = document.createElement('div'); r.style.textAlign = 'left';
+    var v = document.createElement('div'); v.className = 'big'; setNum(v, money(it.valueLeft));
+    var lab = document.createElement('div'); lab.className = 'muted'; lab.textContent = 'قيمة الباقي (درهم)';
+    r.appendChild(v); r.appendChild(lab);
+    el.appendChild(l); el.appendChild(r);
+    el.addEventListener('click', function(){ openLot(it.id); });
     box.appendChild(el);
   });
 }
@@ -780,7 +941,11 @@ function paintCustomer(id){
     var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
     var v = document.createElement('span'); v.className = 'big'; setNum(v, money(x.amount));
     var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
-    del.addEventListener('click', function(ev){ ev.stopPropagation(); c.charges.splice(i,1); save(); paintCustomer(id); });
+    del.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      if (!confirm('تحذف ما أخذه هذا الزبون: «' + ((x.d || '').trim() || 'سلعة') + '»، بمبلغ ' + money(x.amount) + ' درهم، بتاريخ ' + x.date + '؟')) { return; }
+      c.charges.splice(i,1); save(); paintCustomer(id);
+    });
     right.appendChild(v); right.appendChild(del);
     row.appendChild(left); row.appendChild(right);
     cl.appendChild(row);
@@ -798,7 +963,11 @@ function paintCustomer(id){
     var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
     var v = document.createElement('span'); v.className = 'big pos'; setNum(v, money(x.amount));
     var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
-    del.addEventListener('click', function(ev){ ev.stopPropagation(); c.payments.splice(i,1); save(); paintCustomer(id); });
+    del.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      if (!confirm('تحذف الدفعة: ' + money(x.amount) + ' درهم، بتاريخ ' + x.date + '؟')) { return; }
+      c.payments.splice(i,1); save(); paintCustomer(id);
+    });
     right.appendChild(v); right.appendChild(del);
     row.appendChild(left); row.appendChild(right);
     pl.appendChild(row);
@@ -863,6 +1032,9 @@ function paintLot(id){
     var del = document.createElement('button'); del.type='button'; del.className = 'btn sm alt danger';
     del.textContent = 'احذف الصنف'; del.style.marginTop = '8px';
     del.addEventListener('click', function(){
+      var nm = (l.d || '').trim() || 'صنف بلا اسم';
+      var msg = 'تحذف الصنف «' + nm + '» من هذه العملية؟' + (lot.lines.length === 1 ? ' هذه آخر صنف، فتبقى العملية فارغة.' : '');
+      if (!confirm(msg)) { return; }
       if (lot.lines.length === 1) { lot.lines = [newLine()]; } else { lot.lines.splice(i,1); }
       save(); paintLot(id);
     });
@@ -922,7 +1094,11 @@ function paintSales(lot){
     setNum(v, money(saleRevenue(sale)));
     var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
     del.addEventListener('click', function(){
-      if (!confirm('تحذف هذا البيع؟')) { return; }
+      var msg = 'تحذف البيع: ' + kg(sale.kilos) + ' كغ × ' + money(sale.price) + ' درهم، بتاريخ ' + sale.date +
+                '، ' + (sale.mode === 'credit' ? ('على التقسيط' + (sale.customerName ? ' عند ' + sale.customerName : '')) : 'نقدا') +
+                '، بمبلغ ' + money(saleRevenue(sale)) + ' درهم؟' +
+                (sale.mode === 'credit' ? ' ويُحذف الدين المسجل على الزبون معه.' : '');
+      if (!confirm(msg)) { return; }
       if (sale.mode === 'credit' && sale.chargeId) {
         state.customers.forEach(function(c){
           c.charges = (c.charges || []).filter(function(x){ return x.id !== sale.chargeId; });
@@ -1029,6 +1205,8 @@ function printDay(date){
   sum.appendChild(sumRow('مستحق عند الزبناء (المجموع الآن، درهم)', money(owedTotal())));
   sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(s.remainKg)));
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(s.stock)));
+  sum.appendChild(sumRow('صندوق المحل المعدود (درهم)', cashBoxHas(date) ? money(cashBoxOf(date)) : '—'));
+  sum.appendChild(sumRow('الفرق بين المعدود والمتوقع (درهم)', cashBoxHas(date) ? money(cashGap(date)) : '—'));
   setText(document.getElementById('pFoot'), state.settled[date] ? 'هذا اليوم مسوى.' : 'هذا اليوم غير مسوى بعد.');
 }
 function printWeek(){
@@ -1064,6 +1242,9 @@ function printWeek(){
   sum.appendChild(sumRow('مستحق عند الزبناء (المجموع الآن، درهم)', money(owedTotal())));
   sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(w.remainKg)));
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(w.stock)));
+  var pcP = periodCashBox(w.start, w.end);
+  sum.appendChild(sumRow('صندوق المحل المعدود (درهم)', pcP.days ? money(pcP.counted) : '—'));
+  sum.appendChild(sumRow('الفرق بين المعدود والمتوقع (درهم)', pcP.days ? money(pcP.gap) : '—'));
   setText(document.getElementById('pFoot'), 'مجموع الأسبوع محسوب من أيامه، والمسوى منها محسوب.');
 }
 function doPrint(){ window.print(); }
@@ -1087,11 +1268,19 @@ document.getElementById('closePeriod').addEventListener('click', function(){ clo
 document.getElementById('backBtn').addEventListener('click', function(){
   var v = state.view || {kind:'home'};
   if (v.kind === 'lot') { openDay(lotById(v.id) ? lotById(v.id).date : todayISO()); return; }
+  if (v.kind === 'stock') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
   if (v.kind === 'customer') { openCustomers(); return; }
   if (v.kind === 'customers') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
   if (v.kind === 'week') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
   state.view = {kind:'home', id:null}; save(); paintHome(); show('home');
 });
+document.getElementById('cashBox').addEventListener('input', function(){
+  var d = state.view.id;
+  if (!state.cashBox) { state.cashBox = {}; }
+  if (String(this.value).trim() === '') { delete state.cashBox[d]; } else { state.cashBox[d] = this.value; }
+  save(); paintDay(d);
+});
+document.getElementById('cashBox').addEventListener('focus', function(){ this.select(); });
 document.getElementById('settleBtn').addEventListener('click', function(){
   var d = state.view.id;
   if (state.settled[d]) { delete state.settled[d]; } else { state.settled[d] = true; }
@@ -1206,11 +1395,19 @@ document.getElementById('printDay').addEventListener('click', function(){ printD
 document.getElementById('printWeek').addEventListener('click', function(){ printWeek(); doPrint(); });
 document.getElementById('delLot').addEventListener('click', function(){
   var lot = lotById(state.view.id); if (!lot) { return; }
-  if (!confirm('تحذف هذه العملية؟')) { return; }
+  var sales = salesOfLot(lot.id);
+  if (sales.length) {
+    alert('لا يمكن حذف هذه العملية: عليها ' + sales.length + ' بيع مسجل. احذف البيع أولًا، ثم تُحذف العملية.');
+    return;
+  }
+  var names = lot.lines.map(function(l){ return (l.d || '').trim() || 'صنف'; }).join(' + ');
+  var msg = 'تحذف عملية الشراء بتاريخ ' + lot.date + ' — ' + names + '، ' + kg(lotKilos(lot)) + ' كغ، ثمن الشراء ' + money(lotCost(lot)) + ' درهم؟';
+  if (!confirm(msg)) { return; }
   var date = lot.date;
   state.lots = state.lots.filter(function(l){ return l.id !== lot.id; });
   save(); openDay(date);
 });
+document.getElementById('openStock').addEventListener('click', function(){ openStock(); });
 document.getElementById('openCustomers').addEventListener('click', function(){ openCustomers(); });
 document.getElementById('newCustomer').addEventListener('click', function(){
   var c = { id:'C' + Date.now() + Math.floor(Math.random()*1000), name:'', phone:'', charges:[], payments:[] };
@@ -1242,12 +1439,18 @@ document.getElementById('addPay').addEventListener('click', function(){
 });
 document.getElementById('delCustomer').addEventListener('click', function(){
   var c = custById(state.view.id); if (!c) { return; }
-  if (!confirm('تحذف هذا الزبون وكل ما له؟')) { return; }
+  var msg = 'تحذف الزبون «' + ((c.name || '').trim() || 'بلا اسم') + '»: ' + (c.charges || []).length + ' مادة أخذها، ' +
+            (c.payments || []).length + ' دفعة، والباقي عليه ' + money(custOwed(c)) + ' درهم؟ هذا لا يرجع.';
+  if (!confirm(msg)) { return; }
   state.customers = state.customers.filter(function(x){ return x.id !== c.id; });
   save(); openCustomers();
 });
 document.getElementById('wipe').addEventListener('click', function(){
-  if (!confirm('تمسح كل البيانات؟ العمليات والزبائن والدفعات كلها تذهب ولا ترجع.')) { return; }
+  var lots = state.lots.length, sales = state.sales.length, custs = state.customers.length, periods = (state.periods || []).length;
+  var typed = prompt('هذا يمسح كل شيء على هذا الجهاز: ' + lots + ' عملية شراء، ' + sales + ' بيع، ' + custs + ' زبون، ' + periods + ' فترة مغلقة، وكل مبالغ الصندوق.\n\nلا يمكن الرجوع بعد المسح. اكتب كلمة: مسح');
+  if (typed === null) { return; }
+  if (typed.trim() !== 'مسح') { alert('لم تُمسح أي بيانات. كتب: ' + (typed.trim() || 'لا شيء')); return; }
+  if (!confirm('تأكيد أخير: تمسح ' + lots + ' عملية شراء و' + sales + ' بيع و' + custs + ' زبون؟ لا يمكن الرجوع.')) { return; }
   state = { shop:{name:'',phone:'',addr:''}, lots:[], sales:[], customers:[], settled:{}, view:{kind:'home', id:null} };
   save();
   paintShop(); paintHome(); show('home');
@@ -1279,6 +1482,7 @@ load(); paintShop();
   if (v.kind === 'day') { paintDay(v.id); show('day'); return; }
   if (v.kind === 'week') { paintPeriod(); show('week'); return; }
   if (v.kind === 'customers') { paintCustomers(); show('customers'); return; }
+  if (v.kind === 'stock') { paintStock(); show('stock'); return; }
   if (v.kind === 'customer' && custById(v.id)) { paintCustomer(v.id); show('customer'); return; }
   paintHome(); show('home');
 })();
