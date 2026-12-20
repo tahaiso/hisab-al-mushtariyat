@@ -44,6 +44,13 @@ input[dir=ltr]{text-align:left}
 .itemPicker{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;padding:8px;background:#f3efe6;border:1px solid #e3dccd;border-radius:10px;max-height:210px;overflow-y:auto}
 .chip{border:1px solid #d9d1c2;background:#fff;color:#17140f;border-radius:16px;padding:7px 11px;font:inherit;font-size:14px;cursor:pointer}
 .chip:active{background:#17140f;color:#f3efe6}
+.chip.mine{border-color:#17140f;font-weight:700}
+.cats{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.cats th,.cats td{padding:6px 4px;border-bottom:1px solid #e3dccd;text-align:right;font-variant-numeric:tabular-nums}
+.cats th{font-size:12.5px;color:#6d6355;font-weight:600}
+.cats tr:last-child td{border-bottom:0}
+.cats td.tot{font-weight:800}
+.cats .h{color:#3d372e}
 .daycard{cursor:pointer}
 .dayrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sectionTitle{font-size:15px;font-weight:700;margin:16px 0 8px;color:#3d372e}
@@ -63,6 +70,10 @@ input[dir=ltr]{text-align:left}
   #print .sum div{display:flex;justify-content:space-between;padding:4px 0;font-size:11pt}
   #print .sum .grand{border-top:2px solid #000;font-weight:800}
   #print .foot{margin-top:14px;font-size:9pt;color:#333}
+  #print .pSub{font-size:11pt;font-weight:800;margin:14px 0 4px}
+  #print .cats{width:100%;border-collapse:collapse;margin-top:4px;table-layout:fixed}
+  #print .cats th,#print .cats td{border-bottom:1px solid #bbb;padding:5px 4px;font-size:10pt;text-align:right}
+  #print .cats th{font-size:9pt;color:#444}
 }
 </style></head>
 <body>
@@ -101,6 +112,7 @@ input[dir=ltr]{text-align:left}
     </div>
 
     <button class="btn wide" id="newLot" type="button">عملية شراء جديدة</button>
+    <button class="btn alt wide" id="openTakings" type="button" style="margin-top:8px">الوارد اليومي (اكتب مال اليوم)</button>
 
     <div class="sectionTitle">الأيام</div>
     <div id="days"></div>
@@ -113,17 +125,11 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">مجموع الربح إلى الآن (درهم)</span><span class="big" id="aProfit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="aCash">0.00</span></div>
       <div class="tot"><span class="k">على التقسيط (درهم)</span><span class="big" id="aCredit">0.00</span></div>
-      <div class="tot"><span class="k">مستحق عند الزبناء (درهم)</span><span class="big" id="aOwed">0.00</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="aStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="aStock">0.00</span></div>
+      <div class="sectionTitle">حسب الصنف</div>
+      <div id="aCats"></div>
       <button class="btn alt wide" id="openStock" type="button" style="margin-top:10px">افتح قائمة الباقي صنفًا صنفًا</button>
-    </div>
-
-    <div class="card">
-      <div class="sectionTitle" style="margin-top:0">الزبائن</div>
-      <div class="tot"><span class="k">إجمالي ما على الزبائن (درهم)</span><span class="big" id="owedTotal">0.00</span></div>
-      <p class="hint">هذا دين عند الزبائن، وليس من رأس المال ولا من الربح.</p>
-      <button class="btn alt wide" id="openCustomers" type="button" style="margin-top:10px">افتح الزبائن</button>
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -170,11 +176,12 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">الربح المحسوب (درهم)</span><span class="big" id="dProfit">0.00</span></div>
       <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="dCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل اليوم (درهم)</span><span class="big" id="dCash">0.00</span></div>
-      <div class="tot"><span class="k">مستحق عند الزبناء (المجموع الآن، درهم)</span><span class="big" id="dOwed">0.00</span></div>
       <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="dCashBox">—</span></div>
       <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="dCashGap">—</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="dStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="dStock">0.00</span></div>
+      <div class="sectionTitle">حسب الصنف</div>
+      <div id="dayCats"></div>
     </div>
     <button class="btn wide" id="printDay" type="button">اطبع اليوم</button>
   </div>
@@ -192,18 +199,42 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">الربح المحسوب (درهم)</span><span class="big" id="wkProfit">0.00</span></div>
       <div class="tot"><span class="k">منه على التقسيط (درهم)</span><span class="big" id="wkCredit">0.00</span></div>
       <div class="tot"><span class="k">النقد الداخل (درهم)</span><span class="big" id="wkCash">0.00</span></div>
-      <div class="tot"><span class="k">مستحق عند الزبناء (المجموع الآن، درهم)</span><span class="big" id="wkOwed">0.00</span></div>
       <div class="tot"><span class="k">صندوق المحل المعدود (درهم)</span><span class="big" id="wkCashBox">—</span></div>
       <div class="tot"><span class="k">الفرق بين المعدود والمتوقع (درهم)</span><span class="big" id="wkCashGap">—</span></div>
       <div class="tot"><span class="k">الباقي في السلعة (كغ)</span><span class="big" id="wkStockKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="wkStock">0.00</span></div>
+      <div class="sectionTitle">حسب الصنف</div>
+      <div id="wkCats"></div>
     </div>
-    <button class="btn wide" id="printWeek" type="button">اطبع الفترة</button>
+    <button class="btn wide" id="printWeek" type="button">تقرير الأسبوع (اطبع)</button>
     <button class="btn alt wide" id="closePeriod" type="button" style="margin-top:8px">أغلق الفترة الآن</button>
     <div class="sectionTitle">الفترات المغلقة</div>
     <div id="closedList"></div>
     <p class="hint" id="noClosed">لا فترات مغلقة بعد.</p>
     <p class="hint">الفترات المغلقة تبقى محفوظة دائمًا، وأيامها تبقى كاملة. لا شيء يُمسح من نفسه.</p>
+  </div>
+
+  <!-- ============ daily takings: he types the money, the app computes the rest ============ -->
+  <div id="takingsView" class="hidden">
+    <div class="card">
+      <label for="tkDate">اليوم</label>
+      <input id="tkDate" type="date" dir="ltr">
+      <label for="tkLot" style="margin-top:8px">من أي سلعة بعت</label>
+      <select id="tkLot"></select>
+      <div class="grid2" style="margin-top:8px">
+        <div><label for="tkKilos">كم كيلو بعت (كغ)</label><input id="tkKilos" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+        <div><label for="tkAmount">الوارد اليومي (درهم)</label><input id="tkAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
+      </div>
+      <div class="calcbox">
+        <div class="tot"><span class="k">يعني ثمن الكيلو (درهم)</span><span class="big" id="tkPrice">0.00</span></div>
+        <div class="tot"><span class="k">تكلفة الكيلو من هذه السلعة (درهم)</span><span class="big" id="tkCostPerKilo">0.00</span></div>
+        <div class="tot"><span class="k">التكلفة (درهم)</span><span class="big" id="tkCost">0.00</span></div>
+        <div class="tot"><span class="k">الربح (درهم)</span><span class="big" id="tkProfit">0.00</span></div>
+        <div class="tot"><span class="k">الباقي من السلعة (كغ)</span><span class="big" id="tkRemain">0.00</span></div>
+      </div>
+      <button class="btn wide" id="tkSave" type="button" style="margin-top:10px">سجل البيع</button>
+      <p class="hint">تكتب المال الذي دخل والكيلو الذي خرج. التكلفة والربح يُحسبان من ثمن الكيلو في سلعتك، ولا تكتبهما أنت. هذا يسجل نفس البيع الذي يسجله زر «سجل بيع»، فيظهر في اليوم والفترة والتقرير مرة واحدة.</p>
+    </div>
   </div>
 
   <!-- ============ every lot, item by item ============ -->
@@ -219,58 +250,6 @@ input[dir=ltr]{text-align:left}
     <p class="hint" id="noStock">لا سلع باقية.</p>
   </div>
 
-  <!-- ============ customers ============ -->
-  <div id="customersView" class="hidden">
-    <button class="btn wide" id="newCustomer" type="button">زبون جديد</button>
-    <div class="card" style="margin-top:12px">
-      <div class="tot"><span class="k">إجمالي ما على الزبائن (درهم)</span><span class="big" id="custOwedTotal">0.00</span></div>
-    </div>
-    <div id="customers"></div>
-    <p class="hint" id="noCustomers">لا زبائن بعد.</p>
-  </div>
-
-  <!-- ============ one customer ============ -->
-  <div id="customerView" class="hidden">
-    <div class="card">
-      <label for="custName">اسم الزبون</label>
-      <input id="custName" placeholder="الاسم">
-      <div style="margin-top:8px">
-        <label for="custPhone">الهاتف (اختياري)</label>
-        <input id="custPhone" dir="ltr" placeholder="06 00 00 00 00">
-      </div>
-      <div class="calcbox" style="margin-top:10px">
-        <div class="tot"><span class="k">ما أخذه (درهم)</span><span class="big" id="cCharges">0.00</span></div>
-        <div class="tot"><span class="k">ما دفعه (درهم)</span><span class="big" id="cPaid">0.00</span></div>
-        <div class="tot"><span class="k">الباقي عليه (درهم)</span><span class="big" id="cOwed">0.00</span></div>
-      </div>
-    </div>
-
-    <div class="sectionTitle">ما أخذه</div>
-    <div id="chargeList"></div>
-    <div class="card">
-      <label for="chDesc">السلعة</label>
-      <input id="chDesc" placeholder="مثال: 2 صندوق طماطم">
-      <div class="grid2" style="margin-top:8px">
-        <div><label for="chAmount">القيمة (درهم)</label><input id="chAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
-        <div><label for="chDate">التاريخ</label><input id="chDate" type="date" dir="ltr"></div>
-      </div>
-      <button class="btn alt wide" id="addCharge" type="button" style="margin-top:8px">أضف</button>
-    </div>
-
-    <div class="sectionTitle">ما دفعه</div>
-    <div id="payList"></div>
-    <div class="card">
-      <div class="grid2">
-        <div><label for="payAmount">الدفعة (درهم)</label><input id="payAmount" type="text" inputmode="decimal" dir="ltr" placeholder="0.00"></div>
-        <div><label for="payDate">التاريخ</label><input id="payDate" type="date" dir="ltr"></div>
-      </div>
-      <button class="btn wide" id="addPay" type="button" style="margin-top:8px">سجل دفعة</button>
-      <p class="hint">الباقي محسوب من الدفعات، لا يُكتب بيد.</p>
-    </div>
-
-    <button class="btn alt wide danger" id="delCustomer" type="button" style="margin-top:8px">احذف الزبون</button>
-  </div>
-
   <!-- ============ one lot ============ -->
   <div id="lotView" class="hidden">
     <div class="card">
@@ -280,6 +259,27 @@ input[dir=ltr]{text-align:left}
 
     <div id="lineList"></div>
     <button class="btn alt wide" id="addLine" type="button">أضف صنفًا</button>
+
+    <div class="card" style="margin-top:12px">
+      <div class="sectionTitle" style="margin-top:0">قائمة الأصناف</div>
+      <label for="newItemName">أضف اسم صنف إلى القائمة</label>
+      <div class="grid2">
+        <input id="newItemName" placeholder="اسم الصنف">
+        <select id="newItemCat"></select>
+      </div>
+      <button class="btn wide" id="addItemName" type="button" style="margin-top:8px">إضافة</button>
+      <div style="margin-top:12px">
+        <label for="catPickName">غيّر فئة صنف</label>
+        <div class="grid2">
+          <select id="catPickName"></select>
+          <select id="catPickCat"></select>
+        </div>
+        <button class="btn alt wide" id="saveCat" type="button" style="margin-top:8px">حفظ الفئة</button>
+      </div>
+      <p class="hint">يُحفظ على هذا الجهاز، ويظهر في قائمة «اختر صنفًا» مع الأصناف الجاهزة.</p>
+      <div id="myItemsList" class="itemPicker" style="margin-top:8px"></div>
+      <p class="hint" id="noMyItems">لم تضف أسماء بعد.</p>
+    </div>
 
     <div class="card" style="margin-top:12px">
       <div class="tot"><span class="k">إجمالي الكيلو (كغ)</span><span class="big" id="sumKilos">0.00</span></div>
@@ -310,18 +310,8 @@ input[dir=ltr]{text-align:left}
         <label for="saleDate">تاريخ البيع</label>
         <input id="saleDate" type="date" dir="ltr">
       </div>
-      <label style="margin-top:8px">الدفع</label>
-      <div class="seg" id="saleMode">
-        <button type="button" data-mode="cash">نقدا</button>
-        <button type="button" data-mode="credit">تقسيط</button>
-      </div>
-      <div id="creditBox" class="hidden" style="margin-top:8px">
-        <label for="saleCustomer">الزبون</label>
-        <input id="saleCustomer" list="custNames" placeholder="اسم الزبون">
-        <datalist id="custNames"></datalist>
-      </div>
       <button class="btn wide" id="addSale" type="button" style="margin-top:8px">سجل بيع</button>
-      <p class="hint">التقسيط يسجل الدين على الزبون. الربح يُحسب يوم خروج السلعة، والنقد يُحسب يوم القبض.</p>
+      <p class="hint">الربح يُحسب يوم خروج السلعة، والنقد يُحسب يوم القبض.</p>
     </div>
 
     <div class="card">
@@ -359,6 +349,7 @@ input[dir=ltr]{text-align:left}
     <tbody id="pLines"></tbody>
   </table>
   <div class="sum" id="pSum"></div>
+  <div id="pExtra"></div>
   <div class="foot" id="pFoot"></div>
 </div>
 
@@ -414,7 +405,10 @@ function addDays(iso, n){
 
 /* ---------- the arithmetic: one place, used by every screen and every print ---------- */
 function salesOfLot(lotId){ return state.sales.filter(function(s){ return s.lotId === lotId; }); }
-function saleRevenue(sale){ return num(sale.kilos) * num(sale.price); }
+function saleRevenue(sale){
+  if (sale.amount !== undefined && sale.amount !== null && String(sale.amount).trim() !== '') { return num(sale.amount); }
+  return num(sale.kilos) * num(sale.price);
+}
 function saleCost(sale){
   var lot = lotById(sale.lotId);
   return lot ? num(sale.kilos) * lotCostPerKilo(lot) : 0;
@@ -450,7 +444,8 @@ function cashIn(date){
   state.sales.forEach(function(s){
     if (s.date === date && s.mode === 'cash') { total += saleRevenue(s); }
   });
-  state.customers.forEach(function(c){
+  // payments recorded before instalments were removed still count as money that came in
+  (state.customers || []).forEach(function(c){
     (c.payments || []).forEach(function(p){ if (p.date === date) { total += num(p.amount); } });
   });
   return total;
@@ -476,23 +471,20 @@ function periodCashBox(start, end){
   return { counted:sum, expected:expected, gap:sum - expected, days:days };
 }
 function dayStats(date){
-  var out = { date:date, cost:0, revenue:0, profit:0, kilos:0, sold:0, remainKg:0, stock:0, cash:0, credit:0, lots:[] };
-  state.lots.forEach(function(lot){
-    if (lot.date !== date) { return; }
-    out.lots.push(lot);
-    out.cost += lotCost(lot);
-    out.kilos += lotKilos(lot);
-    out.remainKg += lotRemainKilos(lot);
-    out.stock += lotStockValue(lot);
-  });
-  // profit belongs to the day the goods went out, whether or not the money came in
-  state.sales.forEach(function(s){
-    if (s.date !== date) { return; }
-    out.revenue += saleRevenue(s);
-    out.profit += saleProfit(s);
-    if (s.mode === 'credit') { out.credit += saleRevenue(s); }
-  });
+  var out = { date:date, cost:0, revenue:0, profit:0, kilos:0, sold:0, remainKg:0, stock:0, cash:0, credit:0, lots:[], cats:emptyCats() };
+  var lots = state.lots.filter(function(l){ return l.date === date; });
+  var sales = state.sales.filter(function(x){ return x.date === date; });
+  out.lots = lots;
+  lots.forEach(function(lot){ out.kilos += lotKilos(lot); out.cost = round2(out.cost + lotCost(lot)); });
   out.cash = cashIn(date);
+  var cats = emptyCats();
+  mergeCats(cats, salesCats(sales));
+  mergeCats(cats, lotsStockCats(lots));
+  spreadCash(cats, out.cash);
+  out.cats = cats;
+  var t = catTotal(cats);
+  out.revenue = t.revenue; out.profit = t.profit;
+  out.remainKg = t.remainKg; out.stock = t.stock;
   return out;
 }
 function allDates(){
@@ -501,29 +493,130 @@ function allDates(){
   Object.keys(state.settled || {}).forEach(function(d){ set[d] = true; });
   return Object.keys(set).sort();
 }
+/* ---------- categories: خضر / فواكه / فابور ---------- */
+var CATS = ['خضر','فواكه','فابور'];
+var BUILTIN_CAT = {
+  'طماطم':'خضر','بصل':'خضر','بطاطس':'خضر','لوبيا خضراء':'خضر','الشو (الملفوف)':'خضر','حامض (الليمون)':'خضر',
+  'برتقال':'خضر','شفرول (القرنبيط)':'خضر','جزر':'خضر','سلاوي':'خضر','لفت':'خضر','ݣرعة حمراء':'خضر','كورجيت':'خضر',
+  'خيار':'خضر','دنجال':'خضر','بامبلموس':'خضر','فلفل خضراء':'خضر','فلفل حمراء حلوة':'خضر','فلفلة حارة':'خضر',
+  'فلفلة نويورة':'خضر','ݣرعة مهيبيلة':'خضر','بطاطس حلوة':'خضر','بسباس':'خضر','طماطم سوريز':'خضر',
+  'رمان':'فواكه','كلمنتين':'فواكه','بنان مستورد':'فواكه','مانݣا':'فواكه','إجاص مستورد':'فواكه','تفاح':'فواكه',
+  'لاڤوكا (أفوكادو)':'فواكه','كاكي':'فواكه','شيليمويا':'فواكه','أناناس مستورد':'فواكه',
+  'الربيع':'فابور','النعناع':'فابور'
+};
+function catOf(name){
+  var nm = (name || '').trim();
+  if (state.itemCats && state.itemCats[nm]) { return state.itemCats[nm]; }
+  if (BUILTIN_CAT[nm]) { return BUILTIN_CAT[nm]; }
+  return 'خضر';
+}
+function emptyCats(){ var o = {}; CATS.forEach(function(c){ o[c] = { revenue:0, cost:0, profit:0, remainKg:0, stock:0, cash:0 }; }); return o; }
+function addCats(a, b){ CATS.forEach(function(c){ ['revenue','cost','profit','remainKg','stock','cash'].forEach(function(k){ a[c][k] = round2(a[c][k] + b[c][k]); }); }); return a; }
+function catTotal(cats){
+  var t = { revenue:0, cost:0, profit:0, remainKg:0, stock:0, cash:0 };
+  CATS.forEach(function(c){ ['revenue','cost','profit','remainKg','stock','cash'].forEach(function(k){ t[k] = round2(t[k] + cats[c][k]); }); });
+  return t;
+}
+/* a lot's lines split a figure by each line's share of the lot's kilos */
+function splitByLine(lot, value){
+  var out = emptyCats();
+  var k = lotKilos(lot);
+  var lines = lot.lines.filter(function(l){ return lineKilos(l) > 0; });
+  if (!lines.length || k <= 0) {
+    out[catOf(lot.lines[0] && lot.lines[0].d)].revenue = round2(value);
+    return out;
+  }
+  var assigned = 0;
+  lines.forEach(function(l, i){
+    var share = lineKilos(l) / k;
+    var v = (i === lines.length - 1) ? round2(value - assigned) : round2(value * share);
+    assigned = round2(assigned + v);
+    out[catOf(l.d)].revenue = round2(out[catOf(l.d)].revenue + v);
+  });
+  return out;
+}
+/* what a sale earned and what it cost, per category */
+function salesCats(sales){
+  var acc = emptyCats();
+  sales.forEach(function(sale){
+    var lot = lotById(sale.lotId);
+    if (!lot) { return; }
+    var rev = splitByLine(lot, saleRevenue(sale));
+    var cst = splitByLine(lot, saleCost(sale));
+    CATS.forEach(function(c){
+      acc[c].revenue = round2(acc[c].revenue + rev[c].revenue);
+      acc[c].cost = round2(acc[c].cost + cst[c].revenue);
+      acc[c].profit = round2(acc[c].revenue - acc[c].cost);
+    });
+  });
+  return acc;
+}
+/* what is still on the shelf, per category */
+function lotsStockCats(lots){
+  var acc = emptyCats();
+  lots.forEach(function(lot){
+    var kgLeft = lotRemainKilos(lot);
+    if (kgLeft <= 0) { return; }
+    var k = splitByLine(lot, kgLeft);
+    var v = splitByLine(lot, kgLeft * lotCostPerKilo(lot));
+    CATS.forEach(function(c){
+      acc[c].remainKg = round2(acc[c].remainKg + k[c].revenue);
+      acc[c].stock = round2(acc[c].stock + v[c].revenue);
+    });
+  });
+  return acc;
+}
+function mergeCats(a, b){
+  CATS.forEach(function(c){
+    ['revenue','cost','profit','remainKg','stock','cash'].forEach(function(k){
+      a[c][k] = round2(a[c][k] + (b[c][k] || 0));
+    });
+  });
+  return a;
+}
+
+/* cash is money received, not tied to an item: it is spread by each category's share of the sale */
+function spreadCash(cats, cash){
+  var t = catTotal(cats);
+  if (t.revenue <= 0 || !cash) { return cats; }
+  var assigned = 0;
+  CATS.forEach(function(c, i){
+    var v = (i === CATS.length - 1) ? round2(cash - assigned) : round2(cash * (cats[c].revenue / t.revenue));
+    assigned = round2(assigned + v);
+    cats[c].cash = v;
+  });
+  return cats;
+}
+
 /* every lot, every sale, all dates: the same functions the day and the period use */
 function allGoodsStats(){
-  var out = { cost:0, revenue:0, profit:0, cash:0, credit:0, owed:owedTotal(), remainKg:0, stock:0, items:[] };
+  var out = { cost:0, revenue:0, profit:0, cash:0, credit:0, remainKg:0, stock:0, items:[], cats:emptyCats() };
   state.lots.forEach(function(lot){
-    out.cost += lotCost(lot);
-    out.revenue += lotRevenue(lot);
-    out.profit += lotProfit(lot);
-    out.cash += lotCashRevenue(lot);
-    out.credit += lotCreditRevenue(lot);
-    out.remainKg += lotRemainKilos(lot);
-    out.stock += lotStockValue(lot);
+    out.cost = round2(out.cost + lotCost(lot));
     out.items.push({
       id: lot.id,
       name: lot.lines.map(function(l){ return (l.d || '').trim(); }).filter(function(x){ return x; }).join(' + ') || 'صنف',
       date: lot.date,
       kilosLeft: lotRemainKilos(lot),
       valueLeft: lotStockValue(lot),
-      costPerKilo: lotCostPerKilo(lot)
+      costPerKilo: lotCostPerKilo(lot),
+      cat: catOf(lot.lines[0] && lot.lines[0].d)
     });
   });
-  state.customers.forEach(function(c){
-    (c.payments || []).forEach(function(p){ out.cash += num(p.amount); });
+  var cats = emptyCats();
+  mergeCats(cats, salesCats(state.sales));
+  mergeCats(cats, lotsStockCats(state.lots));
+  var cash = 0;
+  state.sales.forEach(function(x){ if (x.mode !== 'credit') { cash = round2(cash + saleRevenue(x)); } });
+  (state.customers || []).forEach(function(c){
+    (c.payments || []).forEach(function(p){ cash = round2(cash + num(p.amount)); });
   });
+  spreadCash(cats, cash);
+  out.cats = cats;
+  var t = catTotal(cats);
+  out.revenue = t.revenue; out.profit = t.profit;
+  out.remainKg = t.remainKg; out.stock = t.stock;
+  out.cash = cash;
   return out;
 }
 
@@ -535,7 +628,7 @@ function openPeriodStart(){
   return addDays(ps[ps.length - 1].end, 1);
 }
 function periodStats(start, end){
-  var out = { start:start, end:end, cost:0, revenue:0, profit:0, stock:0, remainKg:0, cash:0, credit:0, days:[] };
+  var out = { start:start, end:end, cost:0, revenue:0, profit:0, stock:0, remainKg:0, cash:0, credit:0, days:[], cats:emptyCats() };
   var d = start;
   var guard = 0;
   while (d <= end && guard < 4000) {
@@ -543,13 +636,13 @@ function periodStats(start, end){
     var s = dayStats(d);
     if (s.lots.length || s.revenue || s.cash || state.settled[d]) {
       out.days.push(s);
-      out.cost += s.cost;
-      out.revenue += s.revenue;
-      out.profit += s.profit;
-      out.stock += s.stock;
-      out.remainKg += s.remainKg;
-      out.cash += s.cash;
-      out.credit += s.credit;
+      addCats(out.cats, s.cats);
+      out.cost = round2(out.cost + s.cost);
+      out.revenue = round2(out.revenue + s.revenue);
+      out.profit = round2(out.profit + s.profit);
+      out.stock = round2(out.stock + s.stock);
+      out.remainKg = round2(out.remainKg + s.remainKg);
+      out.cash = round2(out.cash + s.cash);
     }
     d = addDays(d, 1);
   }
@@ -563,6 +656,8 @@ function closePeriod(){
   if (!st.days.length) { alert('لا عمليات في هذه الفترة بعد.'); return; }
   if (!state.periods) { state.periods = []; }
   if (!state.cashBox) { state.cashBox = {}; }
+  if (!state.myItems) { state.myItems = []; }
+  if (!state.itemCats) { state.itemCats = {}; }
   state.periods.push({ id:'P' + Date.now(), start:start, end:end });
   save(); paintPeriod(); paintHome();
 }
@@ -634,25 +729,15 @@ function load(){
     delete lot.soldKilos;
   });
 }
-/* ---------- customers: what they took, what they paid, what is left ---------- */
-function custById(id){
-  for (var i = 0; i < state.customers.length; i++) { if (state.customers[i].id === id) { return state.customers[i]; } }
-  return null;
-}
-function custCharges(c){ return (c.charges || []).reduce(function(s,x){ return s + num(x.amount); }, 0); }
-function custPaid(c){ return (c.payments || []).reduce(function(s,x){ return s + num(x.amount); }, 0); }
-function custOwed(c){ return custCharges(c) - custPaid(c); }
-function owedTotal(){ return state.customers.reduce(function(s,c){ return s + custOwed(c); }, 0); }
-
 function lotById(id){
   for (var i = 0; i < state.lots.length; i++) { if (state.lots[i].id === id) { return state.lots[i]; } }
   return null;
 }
 
 /* ---------- views ---------- */
-var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الفترة', lot:'عملية شراء', customers:'الزبائن', customer:'زبون', stock:'الباقي في السلع' };
+var TITLES = { home:'حساب المشتريات', day:'اليوم', week:'الفترة', lot:'عملية شراء', stock:'الباقي في السلع', takings:'الوارد اليومي' };
 function show(which){
-  ['homeView','dayView','weekView','lotView','customersView','customerView','stockView'].forEach(function(id){
+  ['homeView','dayView','weekView','lotView','stockView','takingsView'].forEach(function(id){
     document.getElementById(id).classList.toggle('hidden', id !== which + 'View');
   });
   document.getElementById('backBtn').classList.toggle('hidden', which === 'home');
@@ -677,7 +762,6 @@ function paintHome(){
   setNum(document.getElementById('wCash'), money(w.cash));
   setNum(document.getElementById('wStock'), money(w.stock));
 
-  setNum(document.getElementById('owedTotal'), money(owedTotal()));
 
   var a = allGoodsStats();
   setNum(document.getElementById('aCost'), money(a.cost));
@@ -685,9 +769,9 @@ function paintHome(){
   setNum(document.getElementById('aProfit'), money(a.profit));
   setNum(document.getElementById('aCash'), money(a.cash));
   setNum(document.getElementById('aCredit'), money(a.credit));
-  setNum(document.getElementById('aOwed'), money(a.owed));
   setNum(document.getElementById('aStockKg'), kg(a.remainKg));
   setNum(document.getElementById('aStock'), money(a.stock));
+  document.getElementById('aCats').innerHTML = catsTable(a.cats);
 
   var box = document.getElementById('days');
   box.innerHTML = '';
@@ -759,9 +843,9 @@ function paintDay(date){
   setNum(document.getElementById('dProfit'), money(s.profit));
   setNum(document.getElementById('dCredit'), money(s.credit));
   setNum(document.getElementById('dCash'), money(s.cash));
-  setNum(document.getElementById('dOwed'), money(owedTotal()));
   setNum(document.getElementById('dStockKg'), kg(s.remainKg));
   setNum(document.getElementById('dStock'), money(s.stock));
+  document.getElementById('dayCats').innerHTML = catsTable(s.cats);
 
   var boxEl = document.getElementById('cashBox');
   boxEl.value = cashBoxHas(date) ? String(cashBoxRaw(date)) : '';
@@ -793,7 +877,10 @@ function paintDay(date){
 function paintPeriod(){
   var w = openPeriodStats();
   setText(document.getElementById('weekRange'), w.start <= w.end ? (w.start + ' → ' + w.end) : ('تبدأ من ' + w.start));
-  setText(document.getElementById('periodState'), 'فترة مفتوحة، المجموع من الأيام. أنت من يغلقها.');
+  var ps = closedPeriods();
+  setText(document.getElementById('periodState'), ps.length
+    ? ('فترة مفتوحة من ' + openPeriodStart() + '. التقرير يغطي آخر فترة مغلقة: ' + ps[ps.length-1].start + ' → ' + ps[ps.length-1].end + '.')
+    : 'فترة مفتوحة، المجموع من الأيام. التقرير يغطي هذه الفترة المفتوحة حتى تغلقها.');
   var box = document.getElementById('weekDays');
   box.innerHTML = '';
   w.days.forEach(function(s){
@@ -822,9 +909,9 @@ function paintPeriod(){
   setNum(document.getElementById('wkProfit'), money(w.profit));
   setNum(document.getElementById('wkCredit'), money(w.credit));
   setNum(document.getElementById('wkCash'), money(w.cash));
-  setNum(document.getElementById('wkOwed'), money(owedTotal()));
   setNum(document.getElementById('wkStockKg'), kg(w.remainKg));
   setNum(document.getElementById('wkStock'), money(w.stock));
+  document.getElementById('wkCats').innerHTML = catsTable(w.cats);
   var pc = periodCashBox(w.start, w.end);
   if (pc.days === 0) {
     setText(document.getElementById('wkCashBox'), '—');
@@ -870,8 +957,164 @@ function paintClosedPeriods(){
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm alt'; btn.textContent = 'إعادة فتح'; btn.style.marginTop = '8px';
     btn.addEventListener('click', function(ev){ ev.stopPropagation(); reopenPeriod(p.id); });
     el.appendChild(btn);
+    var prBtn = document.createElement('button'); prBtn.type = 'button'; prBtn.className = 'btn sm alt'; prBtn.textContent = 'تقرير هذه الفترة'; prBtn.style.marginTop = '8px'; prBtn.style.marginLeft = '8px';
+    prBtn.addEventListener('click', function(ev){ ev.stopPropagation(); printReport(p.start, p.end, true); doPrint(); });
+    el.appendChild(prBtn);
     box.appendChild(el);
   });
+}
+
+function allItemNames(){
+  var names = ITEM_NAMES.slice();
+  (state.myItems || []).forEach(function(n){ if (names.indexOf(n) < 0) { names.push(n); } });
+  return names;
+}
+function fillCatSelects(){
+  var nc = document.getElementById('newItemCat');
+  var pc = document.getElementById('catPickCat');
+  var pn = document.getElementById('catPickName');
+  if (!nc) { return; }
+  [nc, pc].forEach(function(sel){
+    var keep = sel.value;
+    sel.innerHTML = '';
+    CATS.forEach(function(c){ var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+    if (keep) { sel.value = keep; }
+  });
+  var keepN = pn.value;
+  pn.innerHTML = '';
+  allItemNames().forEach(function(n){
+    var o = document.createElement('option'); o.value = n; o.textContent = n + ' — ' + catOf(n); pn.appendChild(o);
+  });
+  if (keepN) { pn.value = keepN; }
+}
+
+function addItemName(){
+  var el = document.getElementById('newItemName');
+  var nm = (el.value || '').trim();
+  var cat = document.getElementById('newItemCat').value || 'خضر';
+  if (!nm) { alert('اكتب اسم الصنف.'); return; }
+  var exists = ITEM_NAMES.some(function(x){ return x.trim() === nm; }) ||
+               (state.myItems || []).some(function(x){ return x.trim() === nm; });
+  if (exists) { alert('هذا الاسم موجود في القائمة.'); return; }
+  if (!state.myItems) { state.myItems = []; }
+  if (!state.itemCats) { state.itemCats = {}; }
+  state.myItems.push(nm);
+  state.itemCats[nm] = cat;
+  el.value = '';
+  save(); paintMyItems(); fillCatSelects(); paintLot(state.view.id);
+}
+
+function saveItemCat(){
+  var nm = document.getElementById('catPickName').value;
+  var cat = document.getElementById('catPickCat').value;
+  if (!nm) { return; }
+  if (!state.itemCats) { state.itemCats = {}; }
+  state.itemCats[nm] = cat;
+  save(); paintMyItems(); fillCatSelects();
+  if (state.view && state.view.kind === 'lot') { paintLot(state.view.id); }
+  if (state.view && state.view.kind === 'day') { paintDay(state.view.id); }
+  if (state.view && state.view.kind === 'week') { paintPeriod(); }
+  paintHome();
+}
+
+function removeItemName(nm){
+  if (!confirm('تحذف «' + nm + '» من قائمة الأصناف؟ لا يُحذف أي شراء أو بيع مسجل بهذا الاسم.')) { return; }
+  state.myItems = (state.myItems || []).filter(function(x){ return x !== nm; });
+  save(); paintMyItems(); paintLot(state.view.id);
+}
+
+function paintMyItems(){
+  var box = document.getElementById('myItemsList');
+  if (!box) { return; }
+  box.innerHTML = '';
+  var mine = state.myItems || [];
+  document.getElementById('noMyItems').classList.toggle('hidden', mine.length > 0);
+  mine.forEach(function(nm){
+    var chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'chip mine'; chip.textContent = nm + ' (' + catOf(nm) + ') ×';
+    chip.addEventListener('click', function(){ removeItemName(nm); });
+    box.appendChild(chip);
+  });
+}
+
+function openTakings(){
+  state.view = {kind:'takings', id:null}; save();
+  paintTakings(); show('takings');
+}
+function paintTakings(){
+  var el = document.getElementById('tkDate');
+  if (!el.value) { el.value = todayISO(); }
+  var sel = document.getElementById('tkLot');
+  var keep = sel.value;
+  sel.innerHTML = '';
+  var any = false;
+  state.lots.forEach(function(lot){
+    if (lotRemainKilos(lot) <= 0.0001) { return; }
+    any = true;
+    var o = document.createElement('option');
+    o.value = lot.id;
+    var nm = lot.lines.map(function(l){ return (l.d || '').trim() || 'صنف'; }).join(' + ');
+    o.textContent = nm + ' · باقي ' + kg(lotRemainKilos(lot)) + ' كغ · ' + money(lotCostPerKilo(lot)) + ' درهم للكيلو';
+    sel.appendChild(o);
+  });
+  if (!any) {
+    var o2 = document.createElement('option'); o2.value = ''; o2.textContent = 'لا سلعة باقية';
+    sel.appendChild(o2);
+  } else if (keep) { sel.value = keep; }
+  takingsPreview();
+}
+function takingsPreview(){
+  var lot = lotById(document.getElementById('tkLot').value);
+  var kilos = num(document.getElementById('tkKilos').value);
+  var amount = num(document.getElementById('tkAmount').value);
+  var price = kilos > 0 ? amount / kilos : 0;
+  var costPerKilo = lot ? lotCostPerKilo(lot) : 0;
+  var cost = kilos * costPerKilo;
+  setNum(document.getElementById('tkPrice'), money(price));
+  setNum(document.getElementById('tkCostPerKilo'), money(costPerKilo));
+  setNum(document.getElementById('tkCost'), money(cost));
+  setNum(document.getElementById('tkProfit'), money(amount - cost));
+  setNum(document.getElementById('tkRemain'), kg(lot ? Math.max(0, lotRemainKilos(lot) - kilos) : 0));
+}
+function saveTakings(){
+  var lot = lotById(document.getElementById('tkLot').value);
+  if (!lot) { alert('اختر السلعة التي بعت منها.'); return; }
+  var kilos = num(document.getElementById('tkKilos').value);
+  var amount = num(document.getElementById('tkAmount').value);
+  if (!kilos) { alert('اكتب كم كيلو بعت.'); return; }
+  if (!amount) { alert('اكتب الوارد اليومي.'); return; }
+  if (kilos > lotRemainKilos(lot) + 0.0001) { alert('الباقي في السلعة ' + kg(lotRemainKilos(lot)) + ' كغ فقط.'); return; }
+  var date = document.getElementById('tkDate').value || todayISO();
+  state.sales.push({
+    id:'S' + Date.now() + Math.floor(Math.random()*1000),
+    date: date, lotId: lot.id, kilos: String(kilos),
+    price: String(round2(amount / kilos)), amount: String(round2(amount)), mode:'cash'
+  });
+  document.getElementById('tkKilos').value = '';
+  document.getElementById('tkAmount').value = '';
+  save(); paintTakings(); paintHome();
+  alert('تسجل البيع: ' + kg(kilos) + ' كغ بـ ' + money(amount) + ' درهم.');
+}
+
+function catsTable(cats){
+  var t = catTotal(cats);
+  var rows = [
+    ['المبيع (درهم)', 'revenue', money],
+    ['الربح (درهم)', 'profit', money],
+    ['الباقي (كغ)', 'remainKg', kg],
+    ['قيمة الباقي (درهم)', 'stock', money],
+    ['النقد الداخل (درهم)', 'cash', money]
+  ];
+  var html = '<table class="cats"><thead><tr><th>الصنف</th>';
+  CATS.forEach(function(c){ html += '<th>' + c + '</th>'; });
+  html += '<th>المجموع</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    html += '<tr><td class="h">' + r[0] + '</td>';
+    CATS.forEach(function(c){ html += '<td>' + r[2](cats[c][r[1]]) + '</td>'; });
+    html += '<td class="tot">' + r[2](t[r[1]]) + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  return html;
 }
 
 function openStock(){ state.view = {kind:'stock', id:null}; save(); paintStock(); show('stock'); }
@@ -905,95 +1148,6 @@ function paintStock(){
   });
 }
 
-function openCustomers(){ state.view = {kind:'customers', id:null}; save(); paintCustomers(); show('customers'); }
-function openCustomer(id){ state.view = {kind:'customer', id:id}; save(); paintCustomer(id); show('customer'); }
-
-function paintCustomers(){
-  var box = document.getElementById('customers');
-  box.innerHTML = '';
-  setNum(document.getElementById('custOwedTotal'), money(owedTotal()));
-  setNum(document.getElementById('owedTotal'), money(owedTotal()));
-  document.getElementById('noCustomers').classList.toggle('hidden', state.customers.length > 0);
-  state.customers.slice().reverse().forEach(function(c){
-    var owed = custOwed(c);
-    var el = document.createElement('div');
-    el.className = 'card lot';
-    var left = document.createElement('div');
-    var t = document.createElement('div'); t.className = 'l1'; t.textContent = c.name || 'زبون';
-    var p2 = document.createElement('div'); p2.className = 'pill';
-    mixText(p2, [{t:'أخذ '}, {n:money(custCharges(c))}, {t:' درهم · دفع '}, {n:money(custPaid(c))}, {t:' درهم'}]);
-    left.appendChild(t); left.appendChild(p2);
-    var right = document.createElement('div'); right.style.textAlign = 'left';
-    var pr = document.createElement('div');
-    pr.className = 'big ' + (owed > 0 ? 'neg' : (owed < 0 ? 'pos' : ''));
-    setNum(pr, money(owed));
-    var lab = document.createElement('div'); lab.className = 'muted'; lab.textContent = 'الباقي عليه (درهم)';
-    right.appendChild(pr); right.appendChild(lab);
-    el.appendChild(left); el.appendChild(right);
-    el.addEventListener('click', function(){ openCustomer(c.id); });
-    box.appendChild(el);
-  });
-}
-
-function paintCustomer(id){
-  var c = custById(id);
-  if (!c) { openCustomers(); return; }
-  document.getElementById('custName').value = c.name || '';
-  document.getElementById('custPhone').value = c.phone || '';
-  setNum(document.getElementById('cCharges'), money(custCharges(c)));
-  setNum(document.getElementById('cPaid'), money(custPaid(c)));
-  var owed = custOwed(c);
-  var owedEl = document.getElementById('cOwed');
-  setNum(owedEl, money(owed));
-  owedEl.className = 'big ' + (owed > 0 ? 'neg' : (owed < 0 ? 'pos' : ''));
-  document.getElementById('chDate').value = todayISO();
-  document.getElementById('payDate').value = todayISO();
-
-  var cl = document.getElementById('chargeList');
-  cl.innerHTML = '';
-  if (!c.charges.length) { var p1 = document.createElement('p'); p1.className = 'hint'; p1.textContent = 'لا شيء بعد.'; cl.appendChild(p1); }
-  c.charges.forEach(function(x, i){
-    var row = document.createElement('div'); row.className = 'card dayrow';
-    var left = document.createElement('div');
-    var t = document.createElement('div'); t.className = 'l1'; t.textContent = x.d || 'سلعة';
-    var d1 = document.createElement('div'); d1.className = 'muted'; d1.textContent = x.date; d1.setAttribute('dir','ltr'); d1.style.textAlign = 'right';
-    left.appendChild(t); left.appendChild(d1);
-    var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
-    var v = document.createElement('span'); v.className = 'big'; setNum(v, money(x.amount));
-    var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
-    del.addEventListener('click', function(ev){
-      ev.stopPropagation();
-      if (!confirm('تحذف ما أخذه هذا الزبون: «' + ((x.d || '').trim() || 'سلعة') + '»، بمبلغ ' + money(x.amount) + ' درهم، بتاريخ ' + x.date + '؟')) { return; }
-      c.charges.splice(i,1); save(); paintCustomer(id);
-    });
-    right.appendChild(v); right.appendChild(del);
-    row.appendChild(left); row.appendChild(right);
-    cl.appendChild(row);
-  });
-
-  var pl = document.getElementById('payList');
-  pl.innerHTML = '';
-  if (!c.payments.length) { var p2 = document.createElement('p'); p2.className = 'hint'; p2.textContent = 'لا دفعات بعد.'; pl.appendChild(p2); }
-  c.payments.forEach(function(x, i){
-    var row = document.createElement('div'); row.className = 'card dayrow';
-    var left = document.createElement('div');
-    var t = document.createElement('div'); t.className = 'l1'; t.textContent = 'دفعة';
-    var d1 = document.createElement('div'); d1.className = 'muted'; d1.textContent = x.date; d1.setAttribute('dir','ltr'); d1.style.textAlign = 'right';
-    left.appendChild(t); left.appendChild(d1);
-    var right = document.createElement('div'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '8px';
-    var v = document.createElement('span'); v.className = 'big pos'; setNum(v, money(x.amount));
-    var del = document.createElement('button'); del.className = 'btn sm alt danger'; del.type = 'button'; del.textContent = '×';
-    del.addEventListener('click', function(ev){
-      ev.stopPropagation();
-      if (!confirm('تحذف الدفعة: ' + money(x.amount) + ' درهم، بتاريخ ' + x.date + '؟')) { return; }
-      c.payments.splice(i,1); save(); paintCustomer(id);
-    });
-    right.appendChild(v); right.appendChild(del);
-    row.appendChild(left); row.appendChild(right);
-    pl.appendChild(row);
-  });
-}
-
 function openLot(id){ state.view = {kind:'lot', id:id}; save(); paintLot(id); show('lot'); }
 
 function paintLot(id){
@@ -1021,6 +1175,16 @@ function paintLot(id){
     ITEM_NAMES.forEach(function(nm){
       var chip = document.createElement('button');
       chip.type = 'button'; chip.className = 'chip'; chip.textContent = nm;
+      chip.addEventListener('click', function(){
+        l.d = nm; name.value = nm; maybeCommitDraft(); save();
+        picker.classList.add('hidden');
+      });
+      picker.appendChild(chip);
+    });
+    (state.myItems || []).forEach(function(nm){
+      var chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'chip mine'; chip.textContent = nm;
+      chip.title = 'اسم أضفته أنت.';
       chip.addEventListener('click', function(){
         l.d = nm; name.value = nm; maybeCommitDraft(); save();
         picker.classList.add('hidden');
@@ -1092,17 +1256,9 @@ function paintLot(id){
       ? money(num(lot.sellPrice) / lotKilos(lot)) : (lot.sellPrice == null ? '' : lot.sellPrice);
   }
   paintSales(lot);
-  paintCustomerNames();
+  paintMyItems();
+  fillCatSelects();
   refresh();
-}
-
-function paintCustomerNames(){
-  var dl = document.getElementById('custNames');
-  dl.innerHTML = '';
-  state.customers.forEach(function(c){
-    if (!c.name) { return; }
-    var o = document.createElement('option'); o.value = c.name; dl.appendChild(o);
-  });
 }
 
 function paintSales(lot){
@@ -1213,6 +1369,7 @@ function sumRow(label, value, grand){
 }
 function printDay(date){
   var s = dayStats(date);
+  document.getElementById('pExtra').innerHTML = '';
   printHeader('حساب اليوم', date);
   var head = document.getElementById('pHead');
   head.innerHTML = '';
@@ -1239,20 +1396,25 @@ function printDay(date){
   sum.appendChild(sumRow('الربح المحسوب (درهم)', money(s.profit), true));
   sum.appendChild(sumRow('منه على التقسيط (درهم)', money(s.credit)));
   sum.appendChild(sumRow('النقد الداخل اليوم (درهم)', money(s.cash), true));
-  sum.appendChild(sumRow('مستحق عند الزبناء (المجموع الآن، درهم)', money(owedTotal())));
   sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(s.remainKg)));
   sum.appendChild(sumRow('قيمة الباقي (درهم)', money(s.stock)));
   sum.appendChild(sumRow('صندوق المحل المعدود (درهم)', cashBoxHas(date) ? money(cashBoxOf(date)) : '—'));
   sum.appendChild(sumRow('الفرق بين المعدود والمتوقع (درهم)', cashBoxHas(date) ? money(cashGap(date)) : '—'));
   setText(document.getElementById('pFoot'), state.settled[date] ? 'هذا اليوم مسوى.' : 'هذا اليوم غير مسوى بعد.');
 }
-function printWeek(){
-  var w = openPeriodStats();
-  printHeader('حساب الفترة', w.start <= w.end ? (w.start + ' → ' + w.end) : ('تبدأ من ' + w.start));
+function reportTarget(){
+  var ps = closedPeriods();
+  if (ps.length) { return { start: ps[ps.length - 1].start, end: ps[ps.length - 1].end, closed: true }; }
+  return { start: openPeriodStart(), end: todayISO(), closed: false };
+}
+
+function printReport(start, end, closed){
+  var w = periodStats(start, end);
+  printHeader('تقرير الأسبوع', (start + ' → ' + end) + '  ·  ' + (closed ? 'فترة مغلقة' : 'فترة مفتوحة'));
   var head = document.getElementById('pHead');
   head.innerHTML = '';
   var tr = document.createElement('tr');
-  ['اليوم','الحالة','الشراء (درهم)','المبيع (درهم)','الربح (درهم)','نقد داخل (درهم)','تقسيط (درهم)'].forEach(function(t){
+  ['اليوم','الحالة','الشراء (درهم)','المبيع (درهم)','الربح (درهم)','النقد الداخل (درهم)','الباقي (كغ)'].forEach(function(t){
     var th = document.createElement('th'); th.textContent = t; tr.appendChild(th);
   });
   head.appendChild(tr);
@@ -1264,26 +1426,47 @@ function printWeek(){
     var bd = document.createElement('bdi'); bd.setAttribute('dir','ltr'); bd.textContent = s.date;
     tdDate.appendChild(bd); r.appendChild(tdDate);
     var tdState = document.createElement('td'); tdState.textContent = state.settled[s.date] ? 'مسوى' : 'غير مسوى'; r.appendChild(tdState);
-    [money(s.cost), money(s.revenue), money(s.profit), money(s.cash), money(s.credit)].forEach(function(v){
+    [money(s.cost), money(s.revenue), money(s.profit), money(s.cash), kg(s.remainKg)].forEach(function(v){
       var td = document.createElement('td'); td.textContent = v; r.appendChild(td);
     });
     body.appendChild(r);
   });
+
   var sum = document.getElementById('pSum');
   sum.innerHTML = '';
   sum.appendChild(sumRow('ثمن الشراء (رأس المال، درهم)', money(w.cost)));
   sum.appendChild(sumRow('المبيع (درهم)', money(w.revenue)));
   sum.appendChild(sumRow('الربح المحسوب (درهم)', money(w.profit), true));
-  sum.appendChild(sumRow('منه على التقسيط (درهم)', money(w.credit)));
-  sum.appendChild(sumRow('النقد الداخل (درهم)', money(w.cash), true));
-  sum.appendChild(sumRow('مستحق عند الزبناء (المجموع الآن، درهم)', money(owedTotal())));
-  sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(w.remainKg)));
-  sum.appendChild(sumRow('قيمة الباقي (درهم)', money(w.stock)));
-  var pcP = periodCashBox(w.start, w.end);
+  sum.appendChild(sumRow('النقد الداخل (درهم)', money(w.cash)));
+  var pcP = periodCashBox(start, end);
   sum.appendChild(sumRow('صندوق المحل المعدود (درهم)', pcP.days ? money(pcP.counted) : '—'));
   sum.appendChild(sumRow('الفرق بين المعدود والمتوقع (درهم)', pcP.days ? money(pcP.gap) : '—'));
-  setText(document.getElementById('pFoot'), 'مجموع الأسبوع محسوب من أيامه، والمسوى منها محسوب.');
+  sum.appendChild(sumRow('الباقي في السلعة (كغ)', kg(w.remainKg)));
+  sum.appendChild(sumRow('قيمة الباقي (درهم)', money(w.stock)));
+
+  var extra = document.getElementById('pExtra');
+  extra.innerHTML = '<div class="pSub">حسب الصنف</div>' + catsTable(w.cats);
+
+  var items = w.days.reduce(function(acc, s){ return acc.concat(s.lots); }, [])
+    .filter(function(lot){ return lotRemainKilos(lot) > 0.0001; });
+  var listBox = document.createElement('div');
+  var rowsHtml = '';
+  items.forEach(function(lot){
+    lot.lines.forEach(function(l){
+      if (lineKilos(l) <= 0) { return; }
+      var share = lineKilos(l) / lotKilos(lot);
+      var kgLeft = round2(lotRemainKilos(lot) * share);
+      if (kgLeft <= 0.0001) { return; }
+      rowsHtml += '<tr><td>' + ((l.d || '').trim() || 'صنف') + '</td><td>' + catOf(l.d) + '</td><td>' + kg(kgLeft) + '</td><td>' + money(kgLeft * lotCostPerKilo(lot)) + '</td></tr>';
+    });
+  });
+  listBox.innerHTML = '<div class="pSub">الباقي من السلع صنفًا صنفًا</div>' +
+    (rowsHtml ? ('<table class="cats"><thead><tr><th>الصنف</th><th>الفئة</th><th>الكيلو (كغ)</th><th>القيمة (درهم)</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>') : '<div class="pSub">لا سلع باقية من هذه الفترة.</div>');
+  extra.appendChild(listBox);
+
+  setText(document.getElementById('pFoot'), closed ? 'هذه فترة مغلقة. كل رقم فيها محسوب من أيامها.' : 'هذه الفترة ما زالت مفتوحة. كل رقم فيها محسوب من أيامها.');
 }
+
 function doPrint(){ window.print(); }
 
 /* ---------- wiring ---------- */
@@ -1313,8 +1496,7 @@ document.getElementById('backBtn').addEventListener('click', function(){
     openDay(date0); return;
   }
   if (v.kind === 'stock') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
-  if (v.kind === 'customer') { openCustomers(); return; }
-  if (v.kind === 'customers') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
+  if (v.kind === 'takings') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
   if (v.kind === 'week') { state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
   state.view = {kind:'home', id:null}; save(); paintHome(); show('home');
 });
@@ -1330,13 +1512,20 @@ document.getElementById('settleBtn').addEventListener('click', function(){
   if (state.settled[d]) { delete state.settled[d]; } else { state.settled[d] = true; }
   save(); paintDay(d);
 });
+document.getElementById('addItemName').addEventListener('click', function(){ addItemName(); });
+document.getElementById('saveCat').addEventListener('click', function(){ saveItemCat(); });
+document.getElementById('newItemName').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); addItemName(); } });
 document.getElementById('addLine').addEventListener('click', function(){
   var lot = lotById(state.view.id); if (!lot) { return; }
   lot.lines.push(newLine()); save(); paintLot(lot.id);
 });
 document.getElementById('lotDate').addEventListener('input', function(){
   var lot = currentLot(); if (!lot) { return; }
-  lot.date = this.value; maybeCommitDraft(); save();
+  var sd = document.getElementById('saleDate');
+  var wasSame = sd && (sd.value === lot.date || !sd.value);
+  lot.date = this.value; maybeCommitDraft();
+  if (wasSame && sd) { sd.value = lot.date; }
+  save();
 });
 document.getElementById('sellSeg').addEventListener('click', function(ev){
   var b = ev.target;
@@ -1350,17 +1539,6 @@ document.getElementById('sellPrice').addEventListener('input', function(){
   lot.sellPrice = this.value; refresh();
 });
 document.getElementById('sellPrice').addEventListener('focus', function(){ this.select(); });
-var saleMode = 'cash';
-document.getElementById('saleMode').addEventListener('click', function(ev){
-  var b = ev.target;
-  while (b && b.tagName !== 'BUTTON') { b = b.parentNode; }
-  if (!b || !b.getAttribute('data-mode')) { return; }
-  saleMode = b.getAttribute('data-mode');
-  Array.prototype.forEach.call(document.getElementById('saleMode').querySelectorAll('button'), function(x){
-    x.classList.toggle('on', x.getAttribute('data-mode') === saleMode);
-  });
-  document.getElementById('creditBox').classList.toggle('hidden', saleMode !== 'credit');
-});
 document.getElementById('addSale').addEventListener('click', function(){
   var lot = currentLot(); if (!lot) { return; }
   var kilos = document.getElementById('saleKilos').value;
@@ -1369,41 +1547,17 @@ document.getElementById('addSale').addEventListener('click', function(){
   if (!num(price)) { alert('اكتب الثمن.'); return; }
   var remaining = lotRemainKilos(lot);
   if (num(kilos) > remaining + 0.0001) { alert('الباقي في السلعة ' + kg(remaining) + ' كغ فقط.'); return; }
-  var customerName = document.getElementById('saleCustomer').value.trim();
-  if (saleMode === 'credit' && !customerName) { alert('اكتب اسم الزبون للتقسيط.'); return; }
   var saleDate = document.getElementById('saleDate').value || lot.date || todayISO();
   var sale = { id:'S' + Date.now() + Math.floor(Math.random()*1000), date: saleDate, lotId: lot.id,
-               kilos: String(num(kilos)), price: String(num(price)), mode: saleMode, customerName: customerName };
-  if (saleMode === 'credit') {
-    var cust = null;
-    for (var i = 0; i < state.customers.length; i++) {
-      if ((state.customers[i].name || '').trim() === customerName) { cust = state.customers[i]; break; }
-    }
-    if (!cust) {
-      cust = { id:'C' + Date.now() + Math.floor(Math.random()*1000), name: customerName, phone:'', charges:[], payments:[] };
-      state.customers.push(cust);
-    }
-    var charge = { id:'CH' + Date.now() + Math.floor(Math.random()*1000), date: sale.date,
-                   d: 'بيع ' + (lot.lines[0] && lot.lines[0].d ? lot.lines[0].d : 'سلعة') + ' · ' + kg(sale.kilos) + ' كغ',
-                   amount: String(round2(saleRevenue(sale))), saleId: sale.id };
-    if (!cust.charges) { cust.charges = []; }
-    cust.charges.push(charge);
-    sale.chargeId = charge.id;
-  }
+               kilos: String(num(kilos)), price: String(num(price)), mode: 'cash' };
   state.sales.push(sale);
   document.getElementById('saleKilos').value = '';
-  document.getElementById('saleCustomer').value = '';
-  // every sale starts from نقدا again, so a credit sale is never made by accident
-  saleMode = 'cash';
-  Array.prototype.forEach.call(document.getElementById('saleMode').querySelectorAll('button'), function(x){
-    x.classList.toggle('on', x.getAttribute('data-mode') === 'cash');
-  });
-  document.getElementById('creditBox').classList.add('hidden');
   save(); paintLot(lot.id);
 });
 document.getElementById('printBtn').addEventListener('click', function(){
   var lot = lotById(state.view.id); if (!lot) { return; }
   printHeader('وصل شراء', lot.date);
+  document.getElementById('pExtra').innerHTML = '';
   var head = document.getElementById('pHead');
   head.innerHTML = '';
   var tr = document.createElement('tr');
@@ -1436,7 +1590,11 @@ document.getElementById('printBtn').addEventListener('click', function(){
   doPrint();
 });
 document.getElementById('printDay').addEventListener('click', function(){ printDay(state.view.id); doPrint(); });
-document.getElementById('printWeek').addEventListener('click', function(){ printWeek(); doPrint(); });
+document.getElementById('printWeek').addEventListener('click', function(){
+  var t = reportTarget();
+  printReport(t.start, t.end, t.closed);
+  doPrint();
+});
 document.getElementById('delLot').addEventListener('click', function(){
   var lot = currentLot(); if (!lot) { return; }
   if (draftLot && lot.id === draftLot.id) { draftLot = null; state.view = {kind:'home', id:null}; save(); paintHome(); show('home'); return; }
@@ -1453,54 +1611,11 @@ document.getElementById('delLot').addEventListener('click', function(){
   save(); openDay(date);
 });
 document.getElementById('openStock').addEventListener('click', function(){ openStock(); });
-document.getElementById('openCustomers').addEventListener('click', function(){ openCustomers(); });
-document.getElementById('newCustomer').addEventListener('click', function(){
-  var c = { id:'C' + Date.now() + Math.floor(Math.random()*1000), name:'', phone:'', charges:[], payments:[] };
-  state.customers.push(c); openCustomer(c.id);
-});
-document.getElementById('custName').addEventListener('input', function(){
-  var c = custById(state.view.id); if (!c) { return; }
-  c.name = this.value; save();
-});
-document.getElementById('custPhone').addEventListener('input', function(){
-  var c = custById(state.view.id); if (!c) { return; }
-  c.phone = this.value; save();
-});
-document.getElementById('addCharge').addEventListener('click', function(){
-  var c = custById(state.view.id); if (!c) { return; }
-  var amount = document.getElementById('chAmount').value;
-  if (!num(amount)) { alert('اكتب القيمة.'); return; }
-  c.charges.push({ d: document.getElementById('chDesc').value, amount: amount, date: document.getElementById('chDate').value || todayISO() });
-  document.getElementById('chDesc').value = ''; document.getElementById('chAmount').value = '';
-  save(); paintCustomer(c.id);
-});
-document.getElementById('addPay').addEventListener('click', function(){
-  var c = custById(state.view.id); if (!c) { return; }
-  var amount = document.getElementById('payAmount').value;
-  if (!num(amount)) { alert('اكتب مبلغ الدفعة.'); return; }
-  c.payments.push({ amount: amount, date: document.getElementById('payDate').value || todayISO() });
-  document.getElementById('payAmount').value = '';
-  save(); paintCustomer(c.id);
-});
-document.getElementById('delCustomer').addEventListener('click', function(){
-  var c = custById(state.view.id); if (!c) { return; }
-  var msg = 'تحذف الزبون «' + ((c.name || '').trim() || 'بلا اسم') + '»: ' + (c.charges || []).length + ' مادة أخذها، ' +
-            (c.payments || []).length + ' دفعة، والباقي عليه ' + money(custOwed(c)) + ' درهم؟ هذا لا يرجع.';
-  if (!confirm(msg)) { return; }
-  state.customers = state.customers.filter(function(x){ return x.id !== c.id; });
-  save(); openCustomers();
-});
-document.getElementById('wipe').addEventListener('click', function(){
-  var lots = state.lots.length, sales = state.sales.length, custs = state.customers.length, periods = (state.periods || []).length;
-  var typed = prompt('هذا يمسح كل شيء على هذا الجهاز: ' + lots + ' عملية شراء، ' + sales + ' بيع، ' + custs + ' زبون، ' + periods + ' فترة مغلقة، وكل مبالغ الصندوق.\n\nلا يمكن الرجوع بعد المسح. اكتب كلمة: مسح');
-  if (typed === null) { return; }
-  if (typed.trim() !== 'مسح') { alert('لم تُمسح أي بيانات. كتب: ' + (typed.trim() || 'لا شيء')); return; }
-  if (!confirm('تأكيد أخير: تمسح ' + lots + ' عملية شراء و' + sales + ' بيع و' + custs + ' زبون؟ لا يمكن الرجوع.')) { return; }
-  state = { shop:{name:'',phone:'',addr:''}, lots:[], sales:[], customers:[], settled:{}, view:{kind:'home', id:null} };
-  save();
-  paintShop(); paintHome(); show('home');
-  alert('تم المسح. التطبيق فارغ الآن.');
-});
+document.getElementById('openTakings').addEventListener('click', function(){ openTakings(); });
+document.getElementById('tkSave').addEventListener('click', function(){ saveTakings(); });
+document.getElementById('tkLot').addEventListener('change', function(){ takingsPreview(); });
+document.getElementById('tkKilos').addEventListener('input', function(){ takingsPreview(); });
+document.getElementById('tkAmount').addEventListener('input', function(){ takingsPreview(); });
 document.getElementById('shopName').addEventListener('input', function(){
   state.shop.name = this.value; save();
   document.getElementById('firstRun').classList.toggle('hidden', !!(this.value || '').trim());
@@ -1531,8 +1646,8 @@ load(); paintShop();
   if (v.kind === 'lot' && lotById(v.id)) { paintLot(v.id); show('lot'); return; }
   if (v.kind === 'day') { paintDay(v.id); show('day'); return; }
   if (v.kind === 'week') { paintPeriod(); show('week'); return; }
-  if (v.kind === 'customers') { paintCustomers(); show('customers'); return; }
   if (v.kind === 'stock') { paintStock(); show('stock'); return; }
+  if (v.kind === 'takings') { paintTakings(); show('takings'); return; }
   if (v.kind === 'customer' && custById(v.id)) { paintCustomer(v.id); show('customer'); return; }
   paintHome(); show('home');
 })();
