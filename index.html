@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>حساب المشتريات</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#f3efe6;color:#17140f;font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,Arial,sans-serif;font-size:16px}
@@ -113,6 +116,7 @@ input[dir=ltr]{text-align:left}
           <div><label for="shopAddr">المدينة</label><input id="shopAddr" placeholder="المدينة"></div>
         </div>
       </div>
+      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.3</bdi></p>
       <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
       <p class="hint">يمسح كل العمليات من هذا الجهاز، ويعيد المحل فارغًا.</p>
       <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز.</div>
@@ -776,6 +780,39 @@ load(); paintShop(); paintHome(); show('home');
   if(v.kind==='week'){ paintPeriod(); show('week'); return; }
   if(v.kind==='analysis'){ paintAnalysis(); show('analysis'); return; }
   show('home');
+})();
+</script>
+<script>
+(function(){
+  var BUILD='2026-12-20.3';
+  var stamp=document.getElementById('buildStamp');
+  if(stamp){ stamp.textContent=BUILD; }
+  function banner(msg, go){
+    if(document.getElementById('buildBanner')) return;
+    var d=document.createElement('div');
+    d.id='buildBanner';
+    d.setAttribute('dir','rtl');
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#17140f;color:#fff;border-radius:12px;padding:10px 12px;font:15px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    var sp=document.createElement('span'); sp.textContent=msg;
+    var b=document.createElement('button'); b.type='button'; b.textContent='تحميل النسخة الجديدة';
+    b.style.cssText='background:#fff;color:#17140f;border:0;border-radius:9px;padding:9px 12px;font-weight:700;font-family:inherit';
+    b.onclick=go;
+    d.appendChild(sp); d.appendChild(b); document.body.appendChild(d);
+  }
+  function go(remote){
+    location.replace(location.pathname+'?v='+encodeURIComponent(remote)+'&t='+Date.now());
+  }
+  try{
+    fetch('version.json?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){
+      if(!v||!v.build||v.build===BUILD) return;
+      var key='hisab-build-'+v.build, tried=null;
+      try{ tried=sessionStorage.getItem(key); }catch(e){}
+      if(tried){ banner('فيه نسخة جديدة من الصفحة.', function(){ go(v.build); }); return; }
+      try{ sessionStorage.setItem(key,'1'); }catch(e){}
+      banner('فيه نسخة جديدة. تحمّل الآن…', function(){ go(v.build); });
+      setTimeout(function(){ go(v.build); }, 1800);
+    }).catch(function(){});
+  }catch(e){}
 })();
 </script>
 </body></html>
