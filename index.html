@@ -112,7 +112,7 @@ input[dir=ltr]{text-align:left}
           <div><label for="shopAddr">المدينة</label><input id="shopAddr" placeholder="المدينة"></div>
         </div>
       </div>
-      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.8</bdi></p>
+      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.9</bdi></p>
       <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
       <p class="hint">يمسح كل العمليات من هذا الجهاز، ويعيد المحل فارغًا.</p>
       <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز.</div>
@@ -222,7 +222,6 @@ input[dir=ltr]{text-align:left}
     <div class="card">
       <div class="tot"><span class="k">إجمالي الكيلو (كغ)</span><span class="big" id="sumKilos">0.00</span></div>
       <div class="tot"><span class="k">ثمن الشراء (درهم)</span><span class="big" id="sumCost">0.00</span></div>
-      <div class="tot"><span class="k">ثمن الكيلو عند الشراء (درهم)</span><span class="big" id="sumCostPerKilo">0.00</span></div>
     </div>
     <button class="btn wide" id="printBtn" type="button">اطبع</button>
     <button class="btn alt wide danger" id="delLot" type="button" style="margin-top:8px">احذف هذه العملية</button>
@@ -268,7 +267,6 @@ function lineKilos(l){ return num(l.boxes)*num(l.kg); }
 function lineCost(l){ return l.mode==='box' ? num(l.boxes)*num(l.price) : lineKilos(l)*num(l.price); }
 function lotKilos(lot){ return lot.lines.reduce(function(s,l){ return s+lineKilos(l); },0); }
 function lotCost(lot){ return lot.lines.reduce(function(s,l){ return s+lineCost(l); },0); }
-function lotCostPerKilo(lot){ var k=lotKilos(lot); return k>0?lotCost(lot)/k:0; }
 /* what counts as the same item: the name trimmed, inner spaces collapsed,
    Arabic diacritics and tatweel dropped, alef forms unified, alef-maqsura as ya,
    Latin letters case-folded. Nothing else is merged, so names that differ in
@@ -570,7 +568,6 @@ function paintLot(id){
     pi.addEventListener('focus', function(){ this.select(); });
     pWrap.appendChild(pl); pWrap.appendChild(pi);
 
-    var perKilo=document.createElement('div'); perKilo.className='muted perKilo'; perKilo.style.marginTop='4px';
     var kilosLine=document.createElement('div'); kilosLine.className='muted lineKilos'; kilosLine.style.marginTop='6px';
     kilosLine.appendChild(document.createTextNode('الكيلو: '));
     var kb=document.createElement('bdi'); kb.setAttribute('dir','ltr'); kb.textContent=kg(lineKilos(l)); kilosLine.appendChild(kb);
@@ -585,7 +582,7 @@ function paintLot(id){
     });
 
     row.appendChild(head); row.appendChild(picker); row.appendChild(g); row.appendChild(seg); row.appendChild(pWrap);
-    row.appendChild(perKilo); row.appendChild(kilosLine); row.appendChild(del);
+    row.appendChild(kilosLine); row.appendChild(del);
     box.appendChild(row);
   });
   refresh();
@@ -594,14 +591,6 @@ function refresh(){
   var lot=currentLot(); if(!lot){return;}
   setNum(document.getElementById('sumKilos'), kg(lotKilos(lot)));
   setNum(document.getElementById('sumCost'), money(lotCost(lot)));
-  setNum(document.getElementById('sumCostPerKilo'), money(lotCostPerKilo(lot)));
-  var perKilos=document.querySelectorAll('#lineList .perKilo');
-  lot.lines.forEach(function(l,i){
-    if(!perKilos[i]){return;}
-    perKilos[i].textContent='';
-    var k=lineKilos(l);
-    if(k>0&&num(l.price)>0){ perKilos[i].appendChild(document.createTextNode('يعني ')); var b=document.createElement('bdi'); b.setAttribute('dir','ltr'); b.textContent=money(lineCost(l)/k); perKilos[i].appendChild(b); perKilos[i].appendChild(document.createTextNode(' درهم للكيلو')); }
-  });
   var costs=document.querySelectorAll('#lineList .lineCost');
   lot.lines.forEach(function(l,i){ if(costs[i]){ costs[i].textContent=money(lineCost(l)); } });
   var kls=document.querySelectorAll('#lineList .lineKilos');
@@ -853,7 +842,6 @@ document.getElementById('printBtn').addEventListener('click', function(){
   var sum=document.getElementById('pSum'); sum.innerHTML='';
   sum.appendChild(sumRow('إجمالي الكيلو (كغ)', kg(lotKilos(lot))));
   sum.appendChild(sumRow('ثمن الشراء (درهم)', money(lotCost(lot)), true));
-  sum.appendChild(sumRow('ثمن الكيلو عند الشراء (درهم)', money(lotCostPerKilo(lot))));
   doPrint();
 });
 document.getElementById('delLot').addEventListener('click', function(){
@@ -891,7 +879,7 @@ load(); paintShop(); paintHome(); show('home');
 </script>
 <script>
 (function(){
-  var BUILD='2026-12-20.8';
+  var BUILD='2026-12-20.9';
   var stamp=document.getElementById('buildStamp');
   if(stamp){ stamp.textContent=BUILD; }
   function banner(msg, go){
