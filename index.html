@@ -112,7 +112,7 @@ input[dir=ltr]{text-align:left}
           <div><label for="shopAddr">المدينة</label><input id="shopAddr" placeholder="المدينة"></div>
         </div>
       </div>
-      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.7</bdi></p>
+      <p class="hint" style="text-align:center">إصدار الصفحة: <bdi dir="ltr" id="buildStamp">2026-12-20.8</bdi></p>
       <button class="btn alt wide danger" id="wipe" type="button">مسح البيانات</button>
       <p class="hint">يمسح كل العمليات من هذا الجهاز، ويعيد المحل فارغًا.</p>
       <div class="warn hidden" id="storageWarn">المتصفح لا يسمح بالحفظ على هذا الجهاز.</div>
@@ -663,7 +663,7 @@ function paintDetail(){
     wr+='<tr><td><bdi dir="ltr">'+d+'</bdi></td><td>'+money(st.cost)+'</td><td id="wkIn-'+d+'">'+money(num(e.in))+'</td></tr>';
   });
   wr+='<tr><td class="totline">المجموع</td><td class="totline">'+money(w.cost)+'</td><td class="totline" id="wkInTotal">'+money(totIn)+'</td></tr>';
-  document.getElementById('dWeekRows').innerHTML='<table class="cats"><thead><tr><th>اليوم</th><th>ما صرفت (درهم)</th><th>المدخول (درهم)</th></tr></thead><tbody>'+wr+'</tbody></table>';
+  document.getElementById('dWeekRows').innerHTML='<table class="cats"><thead><tr><th>التاريخ</th><th>ما صرفت (درهم)</th><th>المدخول (درهم)</th></tr></thead><tbody>'+wr+'</tbody></table>';
   setNum(document.getElementById('dWeekCost'), money(w.cost));
   setNum(document.getElementById('dWeekIn'), money(totIn));
   document.getElementById('dWeekItems').innerHTML=itemsTable(w.items);
@@ -730,7 +730,10 @@ function refreshDetail(){
     totIn=round2(totIn+num(e.in));
     var cell=document.getElementById('wkIn-'+d); if(cell){ setNum(cell, money(num(e.in))); }
     var net=document.getElementById('net-'+d);
-    if(net){ setNum(net, money(num(e.start)+num(e.in)-dayStats(d).cost)); }
+    if(net){
+      var hasMoney=(String(e.start||'').trim()!=='')||(String(e.in||'').trim()!=='');
+      if(hasMoney){ setNum(net, money(num(e.start)+num(e.in)-dayStats(d).cost)); } else { net.textContent='—'; }
+    }
   });
   var t=document.getElementById('dWeekIn'); if(t){ setNum(t, money(totIn)); }
   var tt=document.getElementById('wkInTotal'); if(tt){ setNum(tt, money(totIn)); }
@@ -888,7 +891,7 @@ load(); paintShop(); paintHome(); show('home');
 </script>
 <script>
 (function(){
-  var BUILD='2026-12-20.7';
+  var BUILD='2026-12-20.8';
   var stamp=document.getElementById('buildStamp');
   if(stamp){ stamp.textContent=BUILD; }
   function banner(msg, go){
