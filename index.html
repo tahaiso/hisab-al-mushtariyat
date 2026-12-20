@@ -247,7 +247,6 @@ input[dir=ltr]{text-align:left}
       <div class="tot"><span class="k">ثمن الداخل (درهم)</span><span class="big" id="anInCost">0.00</span></div>
       <div class="tot"><span class="k">المباع (كغ)</span><span class="big" id="anSoldKg">0.00</span></div>
       <div class="tot"><span class="k">المبيع (درهم)</span><span class="big" id="anRevenue">0.00</span></div>
-      <div class="tot"><span class="k">الربح (درهم)</span><span class="big" id="anProfit">0.00</span></div>
       <div class="tot"><span class="k">الباقي (كغ)</span><span class="big" id="anLeftKg">0.00</span></div>
       <div class="tot"><span class="k">قيمة الباقي (درهم)</span><span class="big" id="anLeftValue">0.00</span></div>
     </div>
@@ -257,7 +256,7 @@ input[dir=ltr]{text-align:left}
     <div id="anTop" class="card"></div>
     <div class="sectionTitle">الراكد (لم يُبع)</div>
     <div id="anStale" class="card"></div>
-    <div class="sectionTitle">أعلى ربح للكيلو (درهم)</div>
+    <div class="sectionTitle">الأكثر إنفاقًا (درهم)</div>
     <div id="anMargin" class="card"></div>
   </div>
 
@@ -1072,7 +1071,6 @@ function paintAnalysis(){
   setNum(document.getElementById('anInCost'), money(a.totals.inCost));
   setNum(document.getElementById('anSoldKg'), kg(a.totals.soldKg));
   setNum(document.getElementById('anRevenue'), money(a.totals.revenue));
-  setNum(document.getElementById('anProfit'), money(a.totals.profit));
   setNum(document.getElementById('anLeftKg'), kg(a.totals.leftKg));
   setNum(document.getElementById('anLeftValue'), money(a.totals.leftValue));
 
@@ -1085,18 +1083,23 @@ function paintAnalysis(){
     var nm = document.createElement('div'); nm.className = 'l1'; nm.textContent = r.name + ' · ' + r.cat;
     l.appendChild(nm);
     var rgt = document.createElement('div'); rgt.style.textAlign = 'left';
-    var pr = document.createElement('div'); pr.className = 'big ' + (r.profit < 0 ? 'neg' : (r.profit > 0 ? 'pos' : ''));
-    setNum(pr, money(r.profit));
-    var lab = document.createElement('div'); lab.className = 'muted'; lab.textContent = 'الربح (درهم)';
-    rgt.appendChild(pr); rgt.appendChild(lab);
+    var spend = document.createElement('div'); spend.className = 'big';
+    setNum(spend, money(r.inCost));
+    var lab = document.createElement('div'); lab.className = 'muted'; lab.textContent = 'كم انفقت (درهم)';
+    rgt.appendChild(spend); rgt.appendChild(lab);
     head.appendChild(l); head.appendChild(rgt);
     el.appendChild(head);
     var m1 = document.createElement('div'); m1.className = 'muted'; m1.style.marginTop = '6px';
-    mixText(m1, [{t:'دخل '}, {n:kg(r.inKg)}, {t:' كغ بـ '}, {n:money(r.inCost)}, {t:' درهم · بيع '}, {n:kg(r.soldKg)}, {t:' كغ بـ '}, {n:money(r.revenue)}, {t:' درهم'}]);
+    mixText(m1, [{t:'دخل '}, {n:kg(r.inKg)}, {t:' كغ · بيع '}, {n:kg(r.soldKg)}, {t:' كغ بـ '}, {n:money(r.revenue)}, {t:' درهم'}]);
     el.appendChild(m1);
     var m2 = document.createElement('div'); m2.className = 'muted'; m2.style.marginTop = '4px';
-    mixText(m2, [{t:'باقي '}, {n:kg(r.leftKg)}, {t:' كغ بقيمة '}, {n:money(r.leftValue)}, {t:' درهم · ربح الكيلو '}, {n:money(r.profitPerKilo)}, {t:' درهم'}]);
+    mixText(m2, [{t:'باقي '}, {n:kg(r.leftKg)}, {t:' كغ · قيمة الباقي '}, {n:money(r.leftValue)}, {t:' درهم'}]);
     el.appendChild(m2);
+    if (r.soldKg <= 0) {
+      var m3 = document.createElement('div'); m3.className = 'muted'; m3.style.marginTop = '4px';
+      m3.textContent = 'لم يُبع منه شيء بعد.';
+      el.appendChild(m3);
+    }
     box.appendChild(el);
   });
 
@@ -1114,7 +1117,7 @@ function paintAnalysis(){
   }
   rank('anTop', a.rows.filter(function(r){ return r.soldKg > 0; }).sort(function(x, y){ return y.soldKg - x.soldKg; }), function(r){ return kg(r.soldKg) + ' كغ'; });
   rank('anStale', a.rows.filter(function(r){ return r.leftKg > 0; }).sort(function(x, y){ return y.leftKg - x.leftKg; }), function(r){ return kg(r.leftKg) + ' كغ'; });
-  rank('anMargin', a.rows.filter(function(r){ return r.soldKg > 0; }).sort(function(x, y){ return y.profitPerKilo - x.profitPerKilo; }), function(r){ return money(r.profitPerKilo) + ' درهم'; });
+  rank('anMargin', a.rows.slice().sort(function(x, y){ return y.inCost - x.inCost; }), function(r){ return money(r.inCost) + ' درهم'; });
 }
 
 function openTakings(){
