@@ -827,14 +827,14 @@ function paintHome(){
     else { badge.className = 'pill'; badge.textContent = 'غير مسوى'; }
     left.appendChild(d1); left.appendChild(badge);
     var right = document.createElement('div'); right.style.textAlign = 'left';
-    var p = document.createElement('div'); p.className = 'big ' + (s.profit < 0 ? 'neg' : (s.profit > 0 ? 'pos' : ''));
-    setNum(p, money(s.profit));
-    var pl = document.createElement('div'); pl.className = 'muted'; pl.textContent = 'الربح (درهم)';
+    var p = document.createElement('div'); p.className = 'big';
+    setNum(p, money(s.cost));
+    var pl = document.createElement('div'); pl.className = 'muted'; pl.textContent = 'صرفت (درهم)';
     right.appendChild(p); right.appendChild(pl);
     row.appendChild(left); row.appendChild(right);
     el.appendChild(row);
     var meta = document.createElement('div'); meta.className = 'muted'; meta.style.marginTop = '6px';
-    mixText(meta, [{t:'شراء '}, {n:money(s.cost)}, {t:' درهم · مبيع '}, {n:money(s.revenue)}, {t:' درهم · باقي '}, {n:kg(s.remainKg)}, {t:' كغ'}]);
+    mixText(meta, [{t:'مبيع '}, {n:money(s.revenue)}, {t:' درهم · باقي '}, {n:kg(s.remainKg)}, {t:' كغ'}]);
     el.appendChild(meta);
     el.addEventListener('click', function(){ openDay(date); });
     box.appendChild(el);
